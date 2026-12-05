@@ -3,27 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>Go Route Sürücü</title>
-<meta name="description" content="Go Route Sürücü — Go Route Taksi sürücüləri üçün sifariş qəbulu və qazanc tətbiqi.">
-<meta name="theme-color" content="#05100F">
+<title>YouTaxi Sürücü</title>
+<meta name="description" content="YouTaxi Sürücü — YouTaxi sürücüləri üçün sifariş qəbulu, naviqasiya, balans və qazanc tətbiqi.">
+<meta name="theme-color" content="#111111">
 <meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="YouTaxi Sürücü">
 <script type="importmap">
 { "imports": {
   "firebase/app": "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js",
   "firebase/auth": "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js",
-  "firebase/firestore": "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js"
+  "firebase/firestore": "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js",
+  "firebase/functions": "https://www.gstatic.com/firebasejs/12.15.0/firebase-functions.js"
 } }
 </script>
 <style>
 :root{
-  --bg:#04100F; --bg2:#071918; --ink:#EAF6F3; --mut:#8FA9A5; --mut2:#5F7A76;
-  --em:#10C98F; --em2:#0A9C6E; --sea:#12A9CC; --pink:#FF5FA2; --red:#E5334B; --gold:#F3C969;
-  --card:linear-gradient(160deg,rgba(22,44,44,.86),rgba(7,22,22,.92));
+  --bg:#0E0E10; --bg2:#17171A; --ink:#F6F6F4; --mut:#A7A7A2; --mut2:#76766F;
+  --em:#FFC20E; --em2:#E5A800; --sea:#12A9CC; --pink:#FF5FA2; --red:#E5334B; --gold:#FFC20E; --ok:#22C55E;
+  --card:linear-gradient(160deg,rgba(40,40,44,.9),rgba(20,20,22,.95));
   --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
-  --grad:linear-gradient(135deg,#10C98F 0%,#12A9CC 100%);
+  --grad:linear-gradient(135deg,#FFD23F 0%,#FFB300 100%);
   --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -34,49 +38,52 @@ input,select,textarea{font-family:inherit;color:var(--ink);font-size:16px}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:var(--safe-t)}
 .scr{flex:1;overflow-y:auto;padding:16px 16px calc(90px + var(--safe-b));-webkit-overflow-scrolling:touch}
 .top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 0}
-.logo{font-weight:800;font-size:20px;letter-spacing:-.02em}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo img{width:30px;height:30px;border-radius:9px}
 .logo b{color:var(--em)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
 h2{margin:0 0 10px;font-size:20px}
 h3{margin:0 0 6px;font-size:16px}
 .mut{color:var(--mut);font-size:13px}
-.btn{display:block;width:100%;padding:15px;border-radius:16px;background:var(--grad);color:#032018;font-weight:800;font-size:16px;text-align:center}
+.btn{display:block;width:100%;padding:15px;border-radius:16px;background:var(--grad);color:#1a1300;font-weight:800;font-size:16px;text-align:center;text-decoration:none}
 .btn.sec{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line2)}
 .btn.red{background:linear-gradient(135deg,#E5334B,#9c1f33);color:#fff}
+.btn.ok{background:linear-gradient(135deg,#22C55E,#15803D);color:#fff}
 .btn:disabled{opacity:.5}
 .row{display:flex;gap:10px;align-items:center}
 .row>*{flex:1}
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
-input,select{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.05);outline:none}
-input:focus,select:focus{border-color:var(--em)}
+input,select,textarea{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.05);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--em)}
 select option{color:#000}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(4,16,15,.96);border-top:1px solid var(--line);padding-bottom:var(--safe-b);z-index:5}
-.tabs button{flex:1;padding:12px 4px;font-size:12px;color:var(--mut)}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(14,14,16,.97);border-top:1px solid var(--line);padding-bottom:var(--safe-b);z-index:5}
+.tabs button{flex:1;padding:10px 2px;font-size:11.5px;color:var(--mut)}
 .tabs button.on{color:var(--em)}
 .tabs button span{display:block;font-size:20px}
 .sw{display:flex;align-items:center;justify-content:space-between;padding:16px;border-radius:20px;border:1px solid var(--line2);background:var(--card);margin-bottom:12px}
 .sw.on{border-color:var(--em);box-shadow:0 0 0 1px var(--em) inset}
-.tog{width:58px;height:32px;border-radius:20px;background:#2a3d3b;position:relative;transition:.2s}
+.tog{width:58px;height:32px;border-radius:20px;background:#3a3a3e;position:relative;transition:.2s;flex:none}
 .tog::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
 .sw.on .tog{background:var(--em)}
 .sw.on .tog::after{left:29px}
 .ride{border:1px solid var(--line2);border-radius:18px;padding:14px;margin-bottom:12px;background:rgba(255,255,255,.04)}
 .ride .p{font-size:22px;font-weight:800;color:var(--em)}
 .ride .a{font-size:14px;margin:4px 0}
-.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;background:rgba(16,201,143,.15);color:var(--em)}
-.badge.w{background:rgba(243,201,105,.15);color:var(--gold)}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;background:rgba(255,194,14,.15);color:var(--em)}
+.badge.g{background:rgba(34,197,94,.15);color:#4ade80}
+.badge.w{background:rgba(255,255,255,.1);color:var(--ink)}
 .badge.r{background:rgba(229,51,75,.15);color:#ff7b8c}
 .stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat div{background:rgba(255,255,255,.05);border-radius:16px;padding:14px}
 .stat b{display:block;font-size:22px;margin-top:4px}
-#toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translate(-50%,20px);background:#10211f;border:1px solid var(--line2);padding:11px 16px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90%;text-align:center;font-size:14px}
+#toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translate(-50%,20px);background:#222226;border:1px solid var(--line2);padding:11px 16px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90%;text-align:center;font-size:14px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .err{color:#ff7b8c;font-size:13px;min-height:18px;margin-top:8px}
 .lnk{color:var(--em);text-decoration:underline;font-size:14px}
 .big{font-size:42px;text-align:center;margin:12px 0}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;z-index:30}
-.modal>div{width:100%;background:#0a1c1a;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + var(--safe-b));max-height:85%;overflow:auto}
-#ovr{position:fixed;inset:0;z-index:40;background:rgba(2,10,9,.94);display:flex;flex-direction:column;padding:calc(14px + var(--safe-t)) 16px calc(16px + var(--safe-b))}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;z-index:50}
+.modal>div{width:100%;background:#17171A;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + var(--safe-b));max-height:88%;overflow:auto}
+#ovr{position:fixed;inset:0;z-index:40;background:rgba(10,10,12,.96);display:flex;flex-direction:column;padding:calc(14px + var(--safe-t)) 16px calc(16px + var(--safe-b))}
 #ovr .hd{display:flex;align-items:center;justify-content:space-between}
 .ring{position:relative;width:64px;height:64px}
 .ring svg{transform:rotate(-90deg)}
@@ -92,45 +99,78 @@ select option{color:#000}
 .ovc b{font-size:16px}
 #ovr .acts{margin-top:auto;display:flex;gap:10px;align-items:stretch}
 #ovr .acts .x{flex:0 0 64px;border-radius:18px;border:1px solid var(--line2);font-size:26px;background:rgba(255,255,255,.06)}
-#ovr .acts .ok{flex:1;padding:20px;border-radius:18px;background:var(--grad);color:#032018;font-weight:800;font-size:20px}
-#v-nav{position:fixed;inset:0;z-index:12;background:#0a1c1a}
+#ovr .acts .ok{flex:1;padding:20px;border-radius:18px;background:var(--grad);color:#1a1300;font-weight:800;font-size:20px}
+#v-nav{position:fixed;inset:0;z-index:12;background:#17171A}
 #gmap{position:absolute;inset:0}
-#navTop{position:absolute;left:10px;right:10px;top:calc(10px + var(--safe-t));z-index:3;background:rgba(7,25,24,.96);border:1px solid var(--line2);border-radius:20px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#navTop{position:absolute;left:10px;right:10px;top:calc(10px + var(--safe-t));z-index:3;background:rgba(23,23,26,.97);border:1px solid var(--line2);border-radius:20px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #navTop .m{display:flex;gap:12px;align-items:center}
 #navTop .ic{font-size:34px;width:44px;text-align:center}
 #navTop .t{font-size:17px;font-weight:700;line-height:1.25}
 #navTop .d{color:var(--em);font-weight:800;font-size:20px}
 #navTop .s{color:var(--mut);font-size:12px;margin-top:6px}
-#navSheet{position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(7,25,24,.98);border-radius:24px 24px 0 0;border-top:1px solid var(--line2);padding:14px 16px calc(14px + var(--safe-b));box-shadow:0 -10px 30px rgba(0,0,0,.5)}
-#navCenter{position:absolute;right:12px;bottom:calc(var(--sheet-h,260px) + 12px);z-index:3;width:48px;height:48px;border-radius:50%;background:#0a1c1a;border:1px solid var(--line2);font-size:22px}
+#navSheet{position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(23,23,26,.98);border-radius:24px 24px 0 0;border-top:1px solid var(--line2);padding:14px 16px calc(14px + var(--safe-b));box-shadow:0 -10px 30px rgba(0,0,0,.5);max-height:62%;overflow:auto}
+#navCenter{position:absolute;right:12px;bottom:calc(var(--sheet-h,260px) + 12px);z-index:3;width:48px;height:48px;border-radius:50%;background:#17171A;border:1px solid var(--line2);font-size:22px}
 .mapfail{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mut)}
-.chip{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;background:rgba(16,201,143,.15);color:var(--em)}
+.chip{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;background:rgba(255,194,14,.15);color:var(--em)}
+.steps{display:flex;gap:6px;margin:0 0 14px}
+.steps i{flex:1;height:5px;border-radius:5px;background:rgba(255,255,255,.12)}
+.steps i.on{background:var(--em)}
+.doc{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line2);border-radius:16px;margin-bottom:8px;background:rgba(255,255,255,.03);width:100%;text-align:left}
+.doc .e{font-size:24px;flex:none;width:34px;text-align:center}
+.doc .t{flex:1;min-width:0}
+.doc .t b{display:block;font-size:14.5px}
+.doc .t small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.shot{position:relative;aspect-ratio:4/3;border:1.5px dashed var(--line2);border-radius:14px;display:grid;place-items:center;color:var(--mut);font-size:13px;overflow:hidden;background:rgba(255,255,255,.03)}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot input{position:absolute;inset:0;opacity:0}
+.pkg{border:1.5px solid var(--em);border-radius:20px;padding:16px;background:linear-gradient(160deg,rgba(255,194,14,.14),rgba(255,194,14,.03));margin-bottom:12px}
+.pkg .amt{font-size:34px;font-weight:800;color:var(--em)}
+.bal{font-size:40px;font-weight:800;letter-spacing:-.02em;margin:4px 0}
+.tx{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.tx:last-child{border:0}
+.tx b.p{color:#4ade80}.tx b.m{color:#ff7b8c}
+.ccard{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:linear-gradient(135deg,#2b2b30,#1b1b1e);border:1px solid var(--line2);margin-bottom:8px}
+.ccard .n{flex:1;font-family:ui-monospace,monospace;letter-spacing:.06em}
+.banner{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:rgba(229,51,75,.12);border:1px solid rgba(229,51,75,.35);margin-bottom:12px;font-size:13.5px}
+.banner.y{background:rgba(255,194,14,.1);border-color:rgba(255,194,14,.35)}
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="top"><div class="logo">Go Route <b>Sürücü</b></div><div id="topSt" class="mut"></div></div>
+  <div class="top"><div class="logo"><img src="icon-96.png" alt="">You<b>Taxi</b> <span class="mut" style="font-weight:600">Sürücü</span></div><div id="topSt" class="mut"></div></div>
   <div id="v-load" class="scr"><div class="big">🚕</div><p class="mut" style="text-align:center">Yüklənir…</p></div>
   <div id="v-auth" class="scr hidden"></div>
   <div id="v-prof" class="scr hidden"></div>
   <div id="v-wait" class="scr hidden"></div>
   <div id="v-home" class="scr hidden"></div>
   <div id="v-earn" class="scr hidden"></div>
+  <div id="v-wal" class="scr hidden"></div>
   <div id="v-me" class="scr hidden"></div>
   <nav class="tabs hidden" id="tabs">
     <button data-t="home" class="on"><span>🚕</span>Sifarişlər</button>
-    <button data-t="earn"><span>💰</span>Qazanc</button>
+    <button data-t="earn"><span>📊</span>Qazanc</button>
+    <button data-t="wal"><span>💳</span>Balans</button>
     <button data-t="me"><span>👤</span>Profil</button>
   </nav>
 </div>
 <div id="ovr" class="hidden"></div>
 <div id="v-nav" class="hidden"></div>
+<div id="modalRoot"></div>
 <div id="toast"></div>
 
 <script type="module">
+/* =====================================================================
+   YouTaxi Sürücü — v4
+   Model: müştərinin ödədiyi pul birbaşa sürücüyə gedir (komissiya 0%).
+   Şirkətin gəliri: hər sürücüdən həftəlik paket haqqı (settings/taxi.weeklyFee, standart 10 AZN).
+   Kolleksiyalar: taxiDriverProfiles, taxiDriverDocs, taxiDrivers, taxiRides,
+                  taxiWallets, taxiWalletTx, taxiWithdrawals, taxiCards
+   ===================================================================== */
 import { initializeApp } from "firebase/app";
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser } from "firebase/auth";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, onSnapshot, query, where, limit, runTransaction, deleteDoc } from "firebase/firestore";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser } from "firebase/auth";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, onSnapshot, query, where, limit, runTransaction, deleteDoc, getDocs } from "firebase/firestore";
+import { getFunctions, httpsCallable } from "firebase/functions";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBQIDfObXpxNa1hVAYDmigSi9u49y_BJQc",
@@ -141,89 +181,105 @@ const firebaseConfig = {
   appId: "1:568740538737:web:9b2ab40d0b728789a1aed0",
   measurementId: "G-44T95W0PSX"
 };
-const fbApp = initializeApp(firebaseConfig, "bakugo-surucu");
+const fbApp = initializeApp(firebaseConfig, "youtaxi-surucu");
 const auth = getAuth(fbApp);
 const db = getFirestore(fbApp);
+const fns = getFunctions(fbApp, "europe-west1");
+const callFn = async (name, data) => { const r = await httpsCallable(fns, name)(data || {}); return r.data; };
 
+/* App Store qaydası 4.8: Apple ilə giriş (iOS/Mac-da göstərilir) */
+const IOS_LIKE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const CLASSES = [["eko", "Ekonom"], ["komfort", "Komfort"], ["biznes", "Biznes"], ["xl", "Minivan"], ["yuk", "Yük daşıma"], ["pet", "Ev heyvanı"]];
-const RADIUS_KM = 8, MAX_AGE_MS = 5 * 60 * 1000, OV_SEC = 20;
+const RADIUS_KM = 8, MAX_AGE_MS = 5 * 60 * 1000, OV_SEC = 20, DAY = 86400000;
 const GMAPS_KEY = "AIzaSyAQcVU7_ac2e73cMF__xd_t40Xu2kJchF4";
-const STYLE_DARK = [ 
-  { elementType: "geometry", stylers: [{ color: "#10272a" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#a3c4c0" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#0b1d1f" }, { weight: 3 }] },
-  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#2c5458" }] },
-  { featureType: "administrative.land_parcel", stylers: [{ visibility: "off" }] },
-  { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: "#d6f2ec" }] },
-  { featureType: "administrative.neighborhood", elementType: "labels.text.fill", stylers: [{ color: "#7fa9a4" }] },
-  { featureType: "landscape.man_made", elementType: "geometry", stylers: [{ color: "#132f33" }] },
-  { featureType: "landscape.natural", elementType: "geometry", stylers: [{ color: "#0f2a27" }] },
-  { featureType: "poi", elementType: "geometry", stylers: [{ color: "#143236" }] },
-  { featureType: "poi", elementType: "labels", stylers: [{ visibility: "off" }] },
-  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#11463a" }] },
-  { featureType: "road", elementType: "geometry.fill", stylers: [{ color: "#2a4c52" }] },
-  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#0d2124" }] },
-  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#b4d3cf" }] },
-  { featureType: "road.local", elementType: "geometry.fill", stylers: [{ color: "#22403f" }] },
-  { featureType: "road.arterial", elementType: "geometry.fill", stylers: [{ color: "#33616a" }] },
-  { featureType: "road.highway", elementType: "geometry.fill", stylers: [{ color: "#1d7f7c" }] },
-  { featureType: "road.highway", elementType: "geometry.stroke", stylers: [{ color: "#0b3c3f" }] },
-  { featureType: "road.highway", elementType: "labels.text.fill", stylers: [{ color: "#e3fff8" }] },
-  { featureType: "transit.line", elementType: "geometry", stylers: [{ color: "#3a2a44" }] },
-  { featureType: "transit.station", stylers: [{ visibility: "off" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0a4a6b" }] },
-  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#6cc3e6" }] }
+
+/* Azərbaycanda taksi sürücüsü üçün tələb olunan sənədlər (AYNA qaydaları + Bolt/Uber/Yango təcrübəsi).
+   [açar, emoji, ad, izah, şəkil sayı, bitmə tarixi lazımdır?, məcburidir?, şəkil adları] */
+const DOCS = [
+  ["selfie", "🤳", "Profil şəkli", "Üzünüz aydın görünsün, eynəksiz və papaqsız. Sərnişinlər bu şəkli görəcək.", 1, false, true, ["Selfi"]],
+  ["id", "🪪", "Şəxsiyyət vəsiqəsi", "Hər iki tərəf, bütün yazılar oxunaqlı olsun.", 2, true, true, ["Ön tərəf", "Arxa tərəf"]],
+  ["license", "🚘", "Sürücülük vəsiqəsi", "Hər iki tərəf. Vaxtı bitməmiş olmalıdır (B kateqoriyası).", 2, true, true, ["Ön tərəf", "Arxa tərəf"]],
+  ["techpass", "📄", "Avtomobilin texniki pasportu", "Qeydiyyat şəhadətnaməsi — hər iki tərəf.", 2, false, true, ["Ön tərəf", "Arxa tərəf"]],
+  ["ayna", "🏛️", "AYNA taksi fəaliyyəti icazəsi", "Taksi minik avtomobili ilə daşıma lisenziyası/kartı (AYNA portalı).", 1, true, true, ["İcazə / kart"]],
+  ["training", "🎓", "Sürücü hazırlığı sertifikatı", "AYNA Tədris Mərkəzinin sertifikatı, QR kod görünsün.", 1, true, true, ["Sertifikat"]],
+  ["voen", "🧾", "VÖEN şəhadətnaməsi", "Vergi ödəyicisinin eyniləşdirmə nömrəsi.", 1, false, true, ["VÖEN"]],
+  ["medical", "🩺", "Tibbi müayinə sənədi", "Tibb mərkəzi ilə müqavilə və ya narkoloji arayış.", 1, true, true, ["Sənəd"]],
+  ["techservice", "🔧", "Texniki xidmət müqaviləsi", "Avtomobilin texniki xidmət müqaviləsi.", 1, true, true, ["Müqavilə"]],
+  ["insurance", "🛡️", "İcbari sığorta", "Avtonəqliyyat vasitəsinin icbari sığorta şəhadətnaməsi.", 1, true, true, ["Sığorta"]],
+  ["carphotos", "📸", "Avtomobilin şəkilləri", "Ön (nömrə görünsün), arxa, yan və salon.", 4, false, true, ["Ön", "Arxa", "Yan", "Salon"]],
+  ["poa", "✍️", "Etibarnamə", "Yalnız avtomobil sizin adınıza deyilsə.", 1, true, false, ["Etibarnamə"]]
 ];
-
-
+const DOCMAP = Object.fromEntries(DOCS.map((d) => [d[0], d]));
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 const money = (n) => (Math.round((+n || 0) * 100) / 100).toFixed(2);
+const r2 = (n) => Math.round((+n || 0) * 100) / 100;
+const fmtD = (ms, t) => ms ? new Date(ms).toLocaleString("az-AZ", t === false ? { day: "2-digit", month: "2-digit", year: "numeric" } : { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
 function toast(t, ms) { const x = $("toast"); x.textContent = t; x.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove("on"), ms || 2800); }
 function hav(a, b) { const R = 6371, r = (d) => d * Math.PI / 180; const dLa = r(b.lat - a.lat), dLo = r(b.lng - a.lng); const x = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
 function bearing(a, b) { const r = (d) => d * Math.PI / 180, y = Math.sin(r(b.lng - a.lng)) * Math.cos(r(b.lat)), x = Math.cos(r(a.lat)) * Math.sin(r(b.lat)) - Math.sin(r(a.lat)) * Math.cos(r(b.lat)) * Math.cos(r(b.lng - a.lng)); return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; }
 const fmtKm = (m) => m < 950 ? Math.max(10, Math.round(m / 10) * 10) + " m" : (m / 1000).toFixed(1) + " km";
 const fmtMin = (sec) => { const m = Math.max(1, Math.round(sec / 60)); return m < 60 ? m + " dəq" : Math.floor(m / 60) + " s " + (m % 60) + " dəq"; };
 const commOf = (price) => Math.round((+price || 0) * (S.settings.commissionPct || 0) / 100 * 100) / 100;
+const payTxt = (p) => p === "cash" ? "💵 Nağd" : p === "online" ? "💳 Onlayn kart" : "💳 Kart (POS)";
+/* Sürücünün bu səfərdən aldığı məbləğ: müştərinin ödədiyi + şirkətin promo kompensasiyası */
+const promoOf = (r) => r2(r.promoDiscount || 0);
 const AE = {
   "auth/invalid-credential": "E-poçt və ya parol yanlışdır", "auth/wrong-password": "Parol yanlışdır", "auth/user-not-found": "Bu e-poçtla hesab yoxdur",
   "auth/email-already-in-use": "Bu e-poçt artıq qeydiyyatdadır", "auth/weak-password": "Parol ən azı 6 simvol olmalıdır", "auth/invalid-email": "E-poçt düzgün deyil",
-  "auth/network-request-failed": "İnternet bağlantısı yoxdur", "auth/too-many-requests": "Çox cəhd edildi, bir az sonra yenidən yoxlayın"
+  "auth/network-request-failed": "İnternet bağlantısı yoxdur", "auth/too-many-requests": "Çox cəhd edildi, bir az sonra yenidən yoxlayın", "auth/popup-closed-by-user": ""
 };
-function fbErr(e) { const c = e && e.code || ""; if (AE[c]) return AE[c]; if (c === "permission-denied") return "İcazə yoxdur (hesabınız təsdiqlənməyib və ya sifariş artıq götürülüb)"; if (c === "unavailable") return "İnternet bağlantısı yoxdur"; return (e && e.message) || "Xəta baş verdi"; }
+function fbErr(e) {
+  const c = e && e.code || ""; if (AE[c] != null) return AE[c];
+  if (c === "permission-denied") return "İcazə yoxdur (hesab/paket aktiv deyil və ya sifariş artıq götürülüb)";
+  if (c === "unavailable") return "İnternet bağlantısı yoxdur";
+  if (c === "functions/not-found" || c === "functions/internal" || c === "functions/unavailable") return "Onlayn ödəniş xidməti hələ aktiv deyil — dəstəklə əlaqə saxlayın";
+  if (c && c.startsWith("functions/")) return (e && e.message) || "Xəta baş verdi";
+  return (e && e.message) || "Xəta baş verdi";
+}
 
 /* ---------------- Vəziyyət ---------------- */
 const S = {
-  me: null, prof: null, tab: "home", online: localStorage.getItem("bgsOnline") === "1",
-  pos: null, rides: [], hidden: new Set(), active: null, history: [], settings: { waitFree: 3, waitPerMin: 0.2, commissionPct: 0 }, nav: null, navBuilt: false, gm: null,
-  lastSent: null, lastSentAt: 0, demo: false
+  me: null, prof: null, tab: "home", online: localStorage.getItem("ytdOnline") === "1",
+  pos: null, rides: [], hidden: new Set(), active: null, history: [], docs: {}, wallet: { balance: 0 }, txs: [], cards: [], wds: [],
+  settings: { waitFree: 3, waitPerMin: 0.2, commissionPct: 0, weeklyFee: 10, trialDays: 7, maxCarAge: 8, minWithdraw: 5, cardPayments: false, whatsapp: "994702484852" },
+  nav: null, navBuilt: false, gm: null, lastSent: null, lastSentAt: 0, demo: false, regStep: 0
 };
-let unsubProf = null, unsubRides = null, unsubActive = null, watchId = null, wakeLock = null, beepCtx = null, seenRides = new Set();
+let unsubProf = null, unsubRides = null, unsubActive = null, unsubDocs = null, unsubWal = [], watchId = null, wakeLock = null, beepCtx = null, seenRides = new Set();
+
+const pkgActive = () => S.demo || ((S.prof && +S.prof.paidUntilMs) || 0) > Date.now();
+const pkgLeftDays = () => Math.max(0, Math.ceil((((S.prof && +S.prof.paidUntilMs) || 0) - Date.now()) / DAY));
 
 function show(id) {
-  for (const v of ["load", "auth", "prof", "wait", "home", "earn", "me"]) $("v-" + v).classList.toggle("hidden", v !== id);
-  const main = ["home", "earn", "me"].includes(id);
+  for (const v of ["load", "auth", "prof", "wait", "home", "earn", "wal", "me"]) $("v-" + v).classList.toggle("hidden", v !== id);
+  const main = ["home", "earn", "wal", "me"].includes(id);
   $("tabs").classList.toggle("hidden", !main);
   if (main) document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === id));
   $("topSt").textContent = S.online && main ? "🟢 Xəttdə" : "";
 }
 document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => { S.tab = b.dataset.t; route(); });
+function modal(html, onMount) {
+  $("modalRoot").innerHTML = `<div class="modal" id="mdl"><div>${html}</div></div>`;
+  $("mdl").onclick = (e) => { if (e.target.id === "mdl") closeModal(); };
+  onMount && onMount();
+}
+function closeModal() { $("modalRoot").innerHTML = ""; }
 
 /* ---------------- Giriş ---------------- */
 let upMode = false;
 function authView() {
   show("auth");
-  $("v-auth").innerHTML = `<div class="big">🚕</div><h2 style="text-align:center">${upMode ? "Sürücü qeydiyyatı" : "Sürücü girişi"}</h2>
-  <p class="mut" style="text-align:center">Go Route Taksi sürücüləri üçün</p>
+  $("v-auth").innerHTML = `<div style="text-align:center;margin:10px 0"><img src="icon-192.png" alt="" style="width:96px;height:96px;border-radius:24px"></div><h2 style="text-align:center">${upMode ? "Sürücü qeydiyyatı" : "Sürücü girişi"}</h2>
+  <p class="mut" style="text-align:center">Komissiya <b style="color:var(--em)">0%</b> · müştərinin ödədiyi pul tam sizindir</p>
   <div class="card">
     <label>E-poçt</label><input id="aE" type="email" autocomplete="email" inputmode="email">
     <label>Parol</label><input id="aP" type="password" autocomplete="${upMode ? "new-password" : "current-password"}">
     <div class="err" id="aErr"></div>
     <button class="btn" id="aGo" style="margin-top:8px">${upMode ? "Qeydiyyatdan keç" : "Daxil ol"}</button>
     ${NATIVE ? "" : `<button class="btn sec" id="aG" style="margin-top:10px">Google ilə davam et</button>`}
+    ${IOS_LIKE ? `<button class="btn sec" id="aAp" style="margin-top:10px;background:#000;color:#fff;display:flex;gap:8px;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.86-.76-1.47.02-2.83.86-3.59 2.17-1.53 2.66-.39 6.6 1.1 8.75.73 1.05 1.6 2.24 2.73 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.4 1.2-2.46-.03-.01-2.29-.88-2.3-3.5zM14.2 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.67-.92 2.66.97.08 1.96-.49 2.56-1.21z"/></svg>Apple ilə davam et</button>` : ""}
     <button class="btn sec" id="aSkip" style="margin-top:10px">Keç — demo baxış</button>
     <p style="text-align:center;margin:14px 0 0"><button class="lnk" id="aSw">${upMode ? "Hesabım var — daxil ol" : "Hesabım yoxdur — qeydiyyat"}</button></p>
     ${upMode ? "" : `<p style="text-align:center;margin:8px 0 0"><button class="lnk" id="aRst">Parolu unutdum</button></p>`}
@@ -232,7 +288,8 @@ function authView() {
   $("aSw").onclick = () => { upMode = !upMode; authView(); };
   $("aSkip").onclick = () => startDemo();
   const er = (m) => $("aErr").textContent = m;
-  if ($("aRst")) $("aRst").onclick = async () => { const e = $("aE").value.trim(); if (!e) return er("E-poçtu yazın"); try { await sendPasswordResetEmail(auth, e); er(""); toast("Parolu bərpa linki göndərildi"); } catch (x) { er(fbErr(x)); } };
+  if ($("aRst")) $("aRst").onclick = async () => { const e = $("aE").value.trim(); if (!e) return er("E-poçtu yazın"); try { auth.languageCode = "az"; await sendPasswordResetEmail(auth, e); er(""); toast("Parolu bərpa linki göndərildi"); } catch (x) { er(fbErr(x)); } };
+  if ($("aAp")) $("aAp").onclick = async () => { try { const ap = new OAuthProvider("apple.com"); ap.addScope("email"); ap.addScope("name"); await signInWithPopup(auth, ap); } catch (x) { er(fbErr(x)); } };
   if ($("aG")) $("aG").onclick = async () => { try { const gp = new GoogleAuthProvider(); gp.setCustomParameters({ prompt: "select_account" }); await signInWithPopup(auth, gp); } catch (x) { er(fbErr(x)); } };
   $("aGo").onclick = async () => {
     const e = $("aE").value.trim(), p = $("aP").value; er("");
@@ -243,56 +300,181 @@ function authView() {
   };
 }
 
-/* ---------------- Profil (ilk qeydiyyat) ---------------- */
+/* ---------------- Qeydiyyat: 1) şəxsi məlumat 2) avtomobil 3) sənədlər ---------------- */
+const stepsBar = (n) => `<div class="steps">${[0, 1, 2].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>`;
 function profView(edit) {
   show("prof"); const p = S.prof || {};
-  $("v-prof").innerHTML = `<h2>${edit ? "Profili yenilə" : "Sürücü məlumatları"}</h2>
-  <p class="mut">${edit ? "" : "Məlumatlarınız yoxlanıldıqdan sonra sifariş qəbul edə biləcəksiniz."}</p>
+  if (!edit && S.prof && S.regStep >= 2) return docsView(false);
+  const step = edit ? -1 : S.regStep;
+  if (step === 1 || (edit === "car")) return carView(edit);
+  $("v-prof").innerHTML = `${edit ? "" : stepsBar(0)}<h2>${edit ? "Şəxsi məlumatlar" : "1. Şəxsi məlumatlar"}</h2>
+  <p class="mut">${edit ? "" : "Qeydiyyat 3 addımdır: şəxsi məlumat → avtomobil → sənədlər. Yoxlamadan sonra sifariş qəbul edə biləcəksiniz."}</p>
   <div class="card">
-    <label>Ad, soyad</label><input id="pN" value="${esc(p.name || (S.me && S.me.displayName) || "")}" autocomplete="name">
+    <label>Ad</label><input id="pN" value="${esc(p.firstName || (p.name || (S.me && S.me.displayName) || "").split(" ")[0] || "")}" autocomplete="given-name">
+    <label>Soyad</label><input id="pS" value="${esc(p.lastName || (p.name || (S.me && S.me.displayName) || "").split(" ").slice(1).join(" ") || "")}" autocomplete="family-name">
     <label>Telefon (sərnişin zəng edəcək)</label><input id="pT" type="tel" inputmode="tel" placeholder="+994 50 000 00 00" value="${esc(p.phone || "")}">
-    <label>Avtomobil (marka, model)</label><input id="pC" placeholder="Toyota Camry" value="${esc(p.car || "")}">
-    <div class="row"><div><label>Rəng</label><input id="pR" placeholder="Ağ" value="${esc(p.color || "")}"></div>
-    <div><label>Nömrə nişanı</label><input id="pP" placeholder="10-AB-123" value="${esc(p.plate || "")}"></div></div>
-    <label>Xidmət sinfi</label><select id="pK">${CLASSES.map((c) => `<option value="${c[0]}" ${p.cls === c[0] ? "selected" : ""}>${c[1]}</option>`).join("")}</select>
+    <label>Doğum tarixi</label><input id="pB" type="date" value="${esc(p.birth || "")}">
+    <label>FİN kod (şəxsiyyət vəsiqəsindəki 7 simvol)</label><input id="pF" maxlength="7" style="text-transform:uppercase" value="${esc(p.fin || "")}">
+    <label>VÖEN</label><input id="pV" inputmode="numeric" maxlength="10" placeholder="10 rəqəm" value="${esc(p.voen || "")}">
+    <label>Şəhər</label><select id="pCity">${["Bakı", "Sumqayıt", "Gəncə", "Xırdalan", "Lənkəran", "Şəki", "Mingəçevir", "Digər"].map((c) => `<option ${p.city === c ? "selected" : ""}>${c}</option>`).join("")}</select>
+    <label>Dəvət kodu (istəyə bağlı)</label><input id="pRef" style="text-transform:uppercase" value="${esc(p.refCode || "")}">
     <div class="err" id="pErr"></div>
-    <button class="btn" id="pGo" style="margin-top:8px">${edit ? "Yadda saxla" : "Təsdiq üçün göndər"}</button>
-    ${edit ? `<button class="btn sec" id="pBack" style="margin-top:10px">Geri</button>` : ""}
+    <button class="btn" id="pGo" style="margin-top:8px">${edit ? "Yadda saxla" : "Davam et →"}</button>
+    ${edit ? `<button class="btn sec" id="pBack" style="margin-top:10px">Geri</button>` : `<button class="btn sec" id="pOut" style="margin-top:10px">Çıxış</button>`}
   </div>`;
   if ($("pBack")) $("pBack").onclick = () => { S.tab = "me"; route(); };
+  if ($("pOut")) $("pOut").onclick = () => signOut(auth);
   $("pGo").onclick = async () => {
-    const v = { name: $("pN").value.trim(), phone: $("pT").value.trim(), car: $("pC").value.trim(), color: $("pR").value.trim(), plate: $("pP").value.trim().toUpperCase(), cls: $("pK").value };
+    const fn = $("pN").value.trim(), ln = $("pS").value.trim();
+    const v = { firstName: fn, lastName: ln, name: (fn + " " + ln).trim(), phone: $("pT").value.trim(), birth: $("pB").value, fin: $("pF").value.trim().toUpperCase(), voen: $("pV").value.replace(/\D/g, ""), city: $("pCity").value, refCode: $("pRef").value.trim().toUpperCase() };
     const er = (m) => $("pErr").textContent = m;
-    if (v.name.length < 3) return er("Adınızı yazın");
+    if (fn.length < 2 || ln.length < 2) return er("Ad və soyadı yazın");
     if (v.phone.replace(/\D/g, "").length < 9) return er("Telefon nömrəsi düzgün deyil");
-    if (!v.car || !v.color || v.plate.length < 4) return er("Avtomobil, rəng və nömrə nişanını yazın");
+    if (!v.birth) return er("Doğum tarixini seçin");
+    const age = (Date.now() - new Date(v.birth).getTime()) / (365.25 * DAY);
+    if (age < 21) return er("Taksi sürücüsü ən azı 21 yaşında olmalıdır");
+    if (!/^[A-Z0-9]{7}$/.test(v.fin)) return er("FİN kod 7 simvol olmalıdır");
+    if (v.voen && v.voen.length !== 10) return er("VÖEN 10 rəqəm olmalıdır");
     $("pGo").disabled = true;
     try {
       const ref = doc(db, "taxiDriverProfiles", S.me.uid);
-      if (edit && S.prof) await updateDoc(ref, v);
-      else await setDoc(ref, { ...v, uid: S.me.uid, email: S.me.email || "", approved: false, rating: 5, trips: 0, createdAtMs: Date.now() });
-      toast(edit ? "Yadda saxlandı" : "Göndərildi");
+      if (S.prof) await updateDoc(ref, v);
+      else await setDoc(ref, { ...v, uid: S.me.uid, email: S.me.email || "", approved: false, status: "draft", rating: 5, trips: 0, createdAtMs: Date.now(), car: "", color: "", plate: "", cls: "eko", carYear: 0, paidUntilMs: 0 });
+      if (edit) { toast("Yadda saxlandı"); S.tab = "me"; return route(); }
+      S.regStep = 1; localStorage.setItem("ytdStep", "1"); carView(false);
     } catch (x) { er(fbErr(x)); $("pGo").disabled = false; }
   };
 }
+function carView(edit) {
+  show("prof"); const p = S.prof || {}, y = new Date().getFullYear();
+  $("v-prof").innerHTML = `${edit ? "" : stepsBar(1)}<h2>${edit ? "Avtomobil" : "2. Avtomobil"}</h2>
+  <p class="mut">Avtomobil ${S.settings.maxCarAge} yaşdan köhnə olmamalı və Euro-5 ekoloji standartına cavab verməlidir (AYNA tələbi).</p>
+  <div class="card">
+    <div class="row"><div><label>Marka</label><input id="cM" placeholder="Toyota" value="${esc(p.carMake || (p.car || "").split(" ")[0] || "")}"></div><div><label>Model</label><input id="cMo" placeholder="Prius" value="${esc(p.carModel || (p.car || "").split(" ").slice(1).join(" ") || "")}"></div></div>
+    <div class="row"><div><label>Buraxılış ili</label><select id="cY">${Array.from({ length: 25 }, (_, i) => y - i).map((v) => `<option ${+p.carYear === v ? "selected" : ""}>${v}</option>`).join("")}</select></div><div><label>Rəng</label><input id="cR" placeholder="Ağ" value="${esc(p.color || "")}"></div></div>
+    <label>Dövlət qeydiyyat nişanı</label><input id="cP" placeholder="10-AB-123" style="text-transform:uppercase" value="${esc(p.plate || "")}">
+    <label>Xidmət sinfi</label><select id="cK">${CLASSES.map((c) => `<option value="${c[0]}" ${p.cls === c[0] ? "selected" : ""}>${c[1]}</option>`).join("")}</select>
+    <label>Oturacaq sayı (sürücüsüz)</label><select id="cSeat">${[4, 3, 5, 6, 7].map((n) => `<option ${+p.seats === n ? "selected" : ""}>${n}</option>`).join("")}</select>
+    <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="cOwn" style="width:auto" ${p.carOwner === false ? "" : "checked"}> Avtomobil mənim adımadır</label>
+    <div class="err" id="cErr"></div>
+    <button class="btn" id="cGo" style="margin-top:8px">${edit ? "Yadda saxla" : "Davam et →"}</button>
+    <button class="btn sec" id="cBack" style="margin-top:10px">Geri</button>
+  </div>`;
+  $("cBack").onclick = () => { if (edit) { S.tab = "me"; return route(); } S.regStep = 0; localStorage.setItem("ytdStep", "0"); profView(false); };
+  $("cGo").onclick = async () => {
+    const v = { carMake: $("cM").value.trim(), carModel: $("cMo").value.trim(), carYear: +$("cY").value, color: $("cR").value.trim(), plate: $("cP").value.trim().toUpperCase().replace(/\s+/g, "-"), cls: $("cK").value, seats: +$("cSeat").value, carOwner: $("cOwn").checked };
+    v.car = (v.carMake + " " + v.carModel).trim();
+    const er = (m) => $("cErr").textContent = m;
+    if (!v.carMake || !v.carModel || !v.color) return er("Marka, model və rəngi yazın");
+    if (!/^\d{2}-?[A-Z]{2}-?\d{3}$/.test(v.plate.replace(/-/g, "").replace(/^(\d{2})([A-Z]{2})(\d{3})$/, "$1-$2-$3"))) { /* sərbəst format */ }
+    if (v.plate.replace(/[^A-Z0-9]/g, "").length < 6) return er("Nömrə nişanı düzgün deyil (məs.: 10-AB-123)");
+    if (new Date().getFullYear() - v.carYear > S.settings.maxCarAge) return er(`Avtomobil ${S.settings.maxCarAge} yaşdan köhnədir — taksi icazəsi verilmir`);
+    $("cGo").disabled = true;
+    try {
+      await updateDoc(doc(db, "taxiDriverProfiles", S.me.uid), v);
+      if (edit) { toast("Yadda saxlandı"); S.tab = "me"; return route(); }
+      S.regStep = 2; localStorage.setItem("ytdStep", "2"); docsView(false);
+    } catch (x) { er(fbErr(x)); $("cGo").disabled = false; }
+  };
+}
+const docSt = (k) => (S.docs[k] && S.docs[k].status) || "none";
+const ST_LBL = { none: ["Yüklənməyib", "w"], pending: ["Yoxlanılır", ""], approved: ["Təsdiqləndi", "g"], rejected: ["Rədd edildi", "r"] };
+function docsReady() { return DOCS.filter((d) => d[6] && (d[0] !== "poa" || S.prof.carOwner === false)).every((d) => ["pending", "approved"].includes(docSt(d[0]))); }
+function docList() {
+  return DOCS.filter((d) => d[0] !== "poa" || (S.prof && S.prof.carOwner === false)).map((d) => {
+    const st = docSt(d[0]), L = ST_LBL[st], x = S.docs[d[0]] || {};
+    const exp = x.expiry ? ` · bitir: ${esc(x.expiry)}` : "";
+    const expSoon = x.expiry && new Date(x.expiry).getTime() - Date.now() < 30 * DAY;
+    return `<button class="doc" data-doc="${d[0]}"><span class="e">${d[1]}</span><span class="t"><b>${esc(d[2])}${d[6] ? "" : " <small style='display:inline;color:var(--mut2)'>(istəyə bağlı)</small>"}</b><small>${st === "rejected" && x.reason ? "❗ " + esc(x.reason) : esc(d[3])}${exp}${expSoon ? " · ⚠️ vaxtı bitir" : ""}</small></span><span class="badge ${L[1]}">${L[0]}</span></button>`;
+  }).join("");
+}
+function docsView(edit) {
+  show("prof"); const p = S.prof || {};
+  $("v-prof").innerHTML = `${edit ? "" : stepsBar(2)}<h2>${edit ? "Sənədlərim" : "3. Sənədlər"}</h2>
+  <p class="mut">Hər sənədin aydın şəklini çəkin. Yoxlama adətən 24 saat ərzində olur. Şəkillər yalnız YouTaxi əməkdaşlarına görünür.</p>
+  ${docList()}
+  <div class="err" id="dErr"></div>
+  ${edit ? `<button class="btn sec" id="dBack" style="margin-top:6px">Geri</button>` : `<button class="btn" id="dGo" style="margin-top:6px" ${docsReady() ? "" : "disabled"}>Yoxlamaya göndər</button><button class="btn sec" id="dBack" style="margin-top:10px">Geri</button>`}`;
+  $("v-prof").querySelectorAll("[data-doc]").forEach((b) => b.onclick = () => docModal(b.dataset.doc, () => docsView(edit)));
+  $("dBack").onclick = () => { if (edit) { S.tab = "me"; return route(); } S.regStep = 1; localStorage.setItem("ytdStep", "1"); carView(false); };
+  if ($("dGo")) $("dGo").onclick = async () => {
+    if (!docsReady()) return $("dErr").textContent = "Bütün məcburi sənədləri yükləyin";
+    try { await updateDoc(doc(db, "taxiDriverProfiles", S.me.uid), { status: "pending", submittedAtMs: Date.now() }); localStorage.removeItem("ytdStep"); toast("Müraciətiniz göndərildi ✅", 3500); }
+    catch (x) { $("dErr").textContent = fbErr(x); }
+  };
+}
+/* Şəkli sıxıb dataURL edir (Firestore sənədi 1 MB-dan kiçik qalsın) */
+function shrink(file, maxSide, maxBytes) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      let w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, maxSide / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+      const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+      let q = 0.78, out = c.toDataURL("image/jpeg", q);
+      while (out.length > maxBytes && q > 0.3) { q -= 0.08; out = c.toDataURL("image/jpeg", q); }
+      if (out.length > maxBytes) { const c2 = document.createElement("canvas"); c2.width = Math.round(w * 0.7); c2.height = Math.round(h * 0.7); c2.getContext("2d").drawImage(c, 0, 0, c2.width, c2.height); out = c2.toDataURL("image/jpeg", 0.6); }
+      res(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Şəkil oxunmadı")); };
+    img.src = url;
+  });
+}
+function docModal(key, after) {
+  const d = DOCMAP[key], x = S.docs[key] || {}, imgs = (x.imgs || []).slice(), n = d[4];
+  const per = Math.floor(880000 / n);
+  modal(`<h3>${d[1]} ${esc(d[2])}</h3><p class="mut" style="margin:0 0 6px">${esc(d[3])}</p>
+    ${x.status === "rejected" && x.reason ? `<div class="banner">❗ ${esc(x.reason)}</div>` : ""}
+    <div class="shots">${d[7].map((lbl, i) => `<label class="shot" id="sh${i}">${imgs[i] ? `<img src="${imgs[i]}" alt="">` : `📷 ${esc(lbl)}`}<input type="file" accept="image/*" ${key === "selfie" ? 'capture="user"' : 'capture="environment"'} data-i="${i}"></label>`).join("")}</div>
+    ${d[5] ? `<label>Etibarlılıq müddəti (bitmə tarixi)</label><input type="date" id="dExp" value="${esc(x.expiry || "")}">` : ""}
+    ${["id", "license", "ayna", "training"].includes(key) ? `<label>Sənədin nömrəsi</label><input id="dNo" value="${esc(x.number || "")}">` : ""}
+    <div class="err" id="dmErr"></div>
+    <button class="btn" id="dmOk" style="margin-top:6px">Yadda saxla</button><button class="btn sec" id="dmX" style="margin-top:10px">Bağla</button>`, () => {
+    $("dmX").onclick = closeModal;
+    $("mdl").querySelectorAll("input[type=file]").forEach((inp) => inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f) return; const i = +inp.dataset.i;
+      try { $("sh" + i).firstChild.textContent = "⏳"; imgs[i] = await shrink(f, key === "selfie" ? 720 : 1280, per); $("sh" + i).innerHTML = `<img src="${imgs[i]}" alt="">`; $("sh" + i).appendChild(inp); }
+      catch (e) { $("dmErr").textContent = e.message; }
+    });
+    $("dmOk").onclick = async () => {
+      const er = (m) => $("dmErr").textContent = m;
+      if (imgs.filter(Boolean).length < n) return er(`${n} şəkil lazımdır`);
+      const expiry = $("dExp") ? $("dExp").value : "", number = $("dNo") ? $("dNo").value.trim() : "";
+      if (d[5] && !expiry) return er("Bitmə tarixini seçin");
+      if (expiry && new Date(expiry).getTime() < Date.now()) return er("Bu sənədin vaxtı bitib");
+      $("dmOk").disabled = true; er("Yüklənir…");
+      try {
+        await setDoc(doc(db, "taxiDriverDocs", S.me.uid + "__" + key), { uid: S.me.uid, type: key, imgs: imgs.slice(0, n), expiry, number, status: "pending", reason: "", updatedAtMs: Date.now() });
+        if (key === "selfie") { const thumb = await new Promise((res) => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"), s = 160, k = s / Math.min(im.width, im.height); c.width = s; c.height = s; c.getContext("2d").drawImage(im, (s - im.width * k) / 2, (s - im.height * k) / 2, im.width * k, im.height * k); res(c.toDataURL("image/jpeg", 0.7)); }; im.src = imgs[0]; }); await updateDoc(doc(db, "taxiDriverProfiles", S.me.uid), { photo: thumb }); }
+        closeModal(); toast("Sənəd yükləndi"); after && after();
+      } catch (e) { er(fbErr(e)); $("dmOk").disabled = false; }
+    };
+  });
+}
 function waitView() {
-  show("wait"); const p = S.prof;
-  $("v-wait").innerHTML = `<div class="big">⏳</div><h2 style="text-align:center">Müraciətiniz yoxlanılır</h2>
-  <p class="mut" style="text-align:center">${esc(p.name)} · ${esc(p.car)} · ${esc(p.plate)}<br>Təsdiqdən sonra sifariş qəbul edə biləcəksiniz. Bu səhifə avtomatik yenilənəcək.</p>
-  <a class="btn sec" style="margin-top:16px" href="https://wa.me/994702484852">WhatsApp ilə əlaqə</a>
-  <button class="btn sec" id="wEdit" style="margin-top:10px">Məlumatları dəyiş</button>
+  show("wait"); const p = S.prof, st = p.status;
+  const rej = st === "rejected", blk = st === "blocked";
+  $("v-wait").innerHTML = `<div class="big">${blk ? "⛔" : rej ? "⚠️" : "⏳"}</div><h2 style="text-align:center">${blk ? "Hesabınız bloklanıb" : rej ? "Müraciətinizdə düzəliş lazımdır" : "Müraciətiniz yoxlanılır"}</h2>
+  <p class="mut" style="text-align:center">${esc(p.name)} · ${esc(p.car)} · ${esc(p.plate)}<br>${blk ? esc(p.blockReason || "Ətraflı məlumat üçün dəstəklə əlaqə saxlayın.") : rej ? esc(p.rejectReason || "Qırmızı işarəli sənədləri yenidən yükləyin və təkrar göndərin.") : "Təsdiqdən sonra sifariş qəbul edə biləcəksiniz. Bu səhifə avtomatik yenilənəcək."}</p>
+  ${blk ? "" : `<h3 style="margin-top:16px">Sənədlər</h3>${docList()}`}
+  ${rej ? `<button class="btn" id="wRe" style="margin-top:10px" ${docsReady() ? "" : "disabled"}>Yenidən göndər</button>` : ""}
+  <a class="btn sec" style="margin-top:16px" href="https://wa.me/${esc(S.settings.whatsapp)}">WhatsApp ilə əlaqə</a>
+  <button class="btn sec" id="wEdit" style="margin-top:10px">Şəxsi məlumatlar</button>
+  <button class="btn sec" id="wCar" style="margin-top:10px">Avtomobil</button>
   <button class="btn sec" id="wOut" style="margin-top:10px">Çıxış</button>`;
-  $("wEdit").onclick = () => profView(true); $("wOut").onclick = () => signOut(auth);
+  $("v-wait").querySelectorAll("[data-doc]").forEach((b) => b.onclick = () => docModal(b.dataset.doc, waitView));
+  if ($("wRe")) $("wRe").onclick = async () => { try { await updateDoc(doc(db, "taxiDriverProfiles", S.me.uid), { status: "pending", submittedAtMs: Date.now() }); toast("Göndərildi"); } catch (x) { toast(fbErr(x)); } };
+  $("wEdit").onclick = () => profView(true); $("wCar").onclick = () => carView("car"); $("wOut").onclick = () => signOut(auth);
 }
 
 /* ---------------- Yer və onlayn rejim ---------------- */
 function driverDoc(extra) {
   const p = S.prof || {}, pos = S.pos || {};
-  return { online: S.online, busy: !!S.active, cls: p.cls || "eko", uid: S.me.uid, name: p.name || "", ...(pos.lat != null ? { lat: pos.lat, lng: pos.lng, heading: pos.heading || 0, acc: pos.acc || 0 } : {}), updatedAtMs: Date.now(), ...extra };
+  return { online: S.online, busy: !!S.active, cls: p.cls || "eko", uid: S.me.uid, name: p.firstName || p.name || "", ...(pos.lat != null ? { lat: pos.lat, lng: pos.lng, heading: pos.heading || 0, acc: pos.acc || 0 } : {}), updatedAtMs: Date.now(), ...extra };
 }
 async function pushState(extra) {
   if (S.demo) return;
   if (!S.me || !S.prof || !S.prof.approved) return;
+  if (!pkgActive() && !S.active && !(extra && extra.online === false) && S.online) return;
   try { await setDoc(doc(db, "taxiDrivers", S.me.uid), driverDoc(extra), { merge: true }); S.lastSent = S.pos && { lat: S.pos.lat, lng: S.pos.lng }; S.lastSentAt = Date.now(); } catch (e) { console.warn(e); }
 }
 function onPos(g) {
@@ -311,13 +493,19 @@ function startGeo() {
 function stopGeo() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
 async function setOnline(on) {
   if (on && S.active == null && !(S.prof && S.prof.approved)) return toast("Hesabınız hələ təsdiqlənməyib");
-  S.online = on; localStorage.setItem("bgsOnline", on ? "1" : "0");
+  if (on && !pkgActive()) { toast("Xəttə çıxmaq üçün həftəlik paketi aktiv edin", 3500); return packageModal(); }
+  if (on && expiredDocs().length) { toast("Vaxtı bitmiş sənəd var: " + expiredDocs().map((d) => d[2]).join(", "), 4500); return; }
+  S.online = on; localStorage.setItem("ytdOnline", on ? "1" : "0");
   if (on) { startGeo(); watchRides(); } else { if (!S.active) stopGeo(); S.rides = []; if (unsubRides) { unsubRides(); unsubRides = null; } }
-  await pushState(); route();
+  await pushState(on ? undefined : { online: false }); route();
 }
+function expiredDocs() { return DOCS.filter((d) => { const x = S.docs[d[0]]; return x && x.expiry && new Date(x.expiry).getTime() < Date.now(); }); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.online && wakeLock == null && navigator.wakeLock) navigator.wakeLock.request("screen").then((l) => wakeLock = l).catch(() => {}); });
 window.addEventListener("pagehide", () => { if (!S.demo && S.me && S.prof && S.prof.approved && S.online && !S.active) { try { updateDoc(doc(db, "taxiDrivers", S.me.uid), { online: false, updatedAtMs: Date.now() }); } catch (e) {} } });
-setInterval(() => { if (S.online && S.me && Date.now() - S.lastSentAt > 25000) pushState(); }, 10000);
+setInterval(() => {
+  if (S.online && S.me && !S.demo && !pkgActive() && !S.active) { S.online = false; localStorage.setItem("ytdOnline", "0"); pushState({ online: false }); toast("Paketin müddəti bitdi — xətdən çıxdınız", 5000); route(); return; }
+  if (S.online && S.me && Date.now() - S.lastSentAt > 25000) pushState();
+}, 10000);
 
 /* ---------------- Sifarişlər ---------------- */
 function beep() {
@@ -350,7 +538,7 @@ async function accept(id) {
     await runTransaction(db, async (tx) => {
       const ref = doc(db, "taxiRides", id), s = await tx.get(ref);
       if (!s.exists() || s.data().status !== "searching") throw Object.assign(new Error("Sifariş artıq götürülüb"), { code: "taken" });
-      tx.update(ref, { status: "accepted", driverId: S.me.uid, acceptedAtMs: Date.now(), driver: { name: p.name, phone: p.phone, car: p.car, color: p.color, plate: p.plate, rating: p.rating || 5, photo: p.photo || "" } });
+      tx.update(ref, { status: "accepted", driverId: S.me.uid, acceptedAtMs: Date.now(), driver: { name: p.firstName || p.name, phone: p.phone, car: p.car, color: p.color, plate: p.plate, rating: p.rating || 5, photo: p.photo || "" } });
     });
     toast("Sifariş qəbul edildi 🚕"); if (unsubRides) { unsubRides(); unsubRides = null; }
   } catch (e) { toast(e.code === "taken" ? e.message : fbErr(e), 3500); }
@@ -358,67 +546,105 @@ async function accept(id) {
 function watchActive() {
   if (S.demo) return;
   if (unsubActive) unsubActive();
-  unsubActive = onSnapshot(query(collection(db, "taxiRides"), where("driverId", "==", S.me.uid), limit(80)), (snap) => {
+  unsubActive = onSnapshot(query(collection(db, "taxiRides"), where("driverId", "==", S.me.uid), limit(200)), (snap) => {
     const all = []; snap.forEach((d) => all.push({ id: d.id, ...d.data() }));
     S.history = all.filter((r) => r.status === "completed").sort((a, b) => (b.completedAtMs || 0) - (a.completedAtMs || 0));
     const prevActive = S.active;
     S.active = all.find((r) => ["accepted", "arrived", "ongoing"].includes(r.status)) || null;
-    if (prevActive && !S.active) { const last = all.find((r) => r.id === prevActive.id); if (last && last.status === "cancelled" && last.cancelledBy !== "driver") toast("Sərnişin sifarişi ləğv etdi", 4000); }
+    if (prevActive && !S.active) { const last = all.find((r) => r.id === prevActive.id); if (last && last.status === "cancelled" && last.cancelledBy !== "driver") toast("Sərnişin sifarişi ləğv etdi", 4000); if (last && last.status === "completed" && last.pay === "online") toast(last.payStatus === "failed" ? "⚠️ Onlayn ödəniş alınmadı — məbləği nağd alın" : "💳 Onlayn ödəniş balansınıza yazılacaq", 5000); }
     if ((!!prevActive) !== (!!S.active)) { pushState(); if (!S.active && S.online) watchRides(); }
     route();
   }, (e) => toast(fbErr(e)));
+}
+function watchWallet() {
+  unsubWal.forEach((u) => u()); unsubWal = [];
+  if (S.demo) return;
+  const uid = S.me.uid;
+  unsubWal.push(onSnapshot(doc(db, "taxiWallets", uid), (d) => { S.wallet = d.exists() ? d.data() : { balance: 0 }; if (S.tab === "wal") renderWal(); }, () => {}));
+  unsubWal.push(onSnapshot(query(collection(db, "taxiWalletTx"), where("uid", "==", uid), limit(100)), (sn) => { S.txs = sn.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)); if (S.tab === "wal") renderWal(); }, () => {}));
+  unsubWal.push(onSnapshot(query(collection(db, "taxiCards"), where("uid", "==", uid), limit(10)), (sn) => { S.cards = sn.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.status !== "deleted"); if (S.tab === "wal") renderWal(); }, () => {}));
+  unsubWal.push(onSnapshot(query(collection(db, "taxiWithdrawals"), where("uid", "==", uid), limit(30)), (sn) => { S.wds = sn.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)); if (S.tab === "wal") renderWal(); }, () => {}));
 }
 function waitFee(r, endMs) {
   if (!r || !r.arrivedAtMs) return 0; const t = r.tariff || {}, free = t.waitFree != null ? t.waitFree : S.settings.waitFree, per = t.waitPerMin != null ? t.waitPerMin : S.settings.waitPerMin;
   const over = Math.ceil(Math.max(0, ((r.startedAtMs || endMs || Date.now()) - r.arrivedAtMs) / 60000 - free));
   return Math.round(over * per * 10) / 10;
 }
+/* Səfərin yekunu: müştəri ödəyir = qiymət + gözləmə; sürücü alır = müştərinin ödədiyi + promo kompensasiyası − komissiya */
+function settle(r, wf) {
+  const fp = Math.round(((+r.price || 0) + wf) * 10) / 10, promo = promoOf(r), gross = r2(fp + promo), cm = commOf(gross);
+  return { finalPrice: fp, promoComp: promo, gross, commission: cm, driverEarning: r2(gross - cm) };
+}
 async function setStatus(r, status) {
   const patch = { status };
   if (S.demo) {
     if (status === "arrived") S.active = { ...r, status, arrivedAtMs: Date.now() };
     else if (status === "ongoing") S.active = { ...r, status, startedAtMs: Date.now() };
-    else if (status === "completed") { const wf = waitFee(r, Date.now()); { const fp = Math.round(((+r.price || 0) + wf) * 10) / 10, cm = commOf(fp); S.history.unshift({ ...r, status, completedAtMs: Date.now(), finalPrice: fp, commission: cm, driverEarning: Math.round((fp - cm) * 100) / 100 }); } S.active = null; toast("Səfər tamamlandı ✅ (demo)", 3000); filterRides(); }
+    else if (status === "completed") { const x = settle(r, waitFee(r, Date.now())); S.history.unshift({ ...r, status, completedAtMs: Date.now(), ...x }); S.active = null; toast("Səfər tamamlandı ✅ (demo)", 3000); filterRides(); }
     return route();
   }
   if (status === "arrived") patch.arrivedAtMs = Date.now();
   if (status === "ongoing") patch.startedAtMs = Date.now();
-  if (status === "completed") { const now = Date.now(), wf = waitFee(r, now); patch.completedAtMs = now; patch.waitFee = wf; patch.finalPrice = Math.round(((+r.price || 0) + wf) * 10) / 10; patch.commissionPct = S.settings.commissionPct || 0; patch.commission = commOf(patch.finalPrice); patch.driverEarning = Math.round((patch.finalPrice - patch.commission) * 100) / 100; }
-  try { await updateDoc(doc(db, "taxiRides", r.id), patch); if (status === "completed") toast("Səfər tamamlandı ✅ " + money(patch.finalPrice) + " ₼", 4000); }
+  if (status === "completed") { const now = Date.now(), wf = waitFee(r, now), x = settle(r, wf); patch.completedAtMs = now; patch.waitFee = wf; patch.finalPrice = x.finalPrice; patch.commissionPct = S.settings.commissionPct || 0; patch.commission = x.commission; patch.driverEarning = x.driverEarning; patch.promoComp = x.promoComp; }
+  try { await updateDoc(doc(db, "taxiRides", r.id), patch); if (status === "completed") toast(r.pay === "online" ? "Səfər tamamlandı ✅ Ödəniş kartdan alınır" : "Səfər tamamlandı ✅ Sərnişindən " + money(patch.finalPrice) + " ₼ alın", 4500); }
   catch (e) { toast(fbErr(e), 4000); }
 }
 function cancelActive(r) {
   const reasons = ["Sərnişin cavab vermir", "Sərnişin gəlmədi", "Avtomobil nasazlığı", "Digər səbəb"];
-  const m = document.createElement("div"); m.className = "modal";
-  m.innerHTML = `<div><h3>Ləğv etmə səbəbi</h3>${reasons.map((x, i) => `<button class="btn sec" data-i="${i}" style="margin-top:8px">${x}</button>`).join("")}<button class="btn sec" id="mX" style="margin-top:14px">Bağla</button></div>`;
-  document.body.appendChild(m);
-  m.querySelector("#mX").onclick = () => m.remove();
-  m.querySelectorAll("[data-i]").forEach((b) => b.onclick = async () => {
-    m.remove();
-    if (S.demo) { S.active = null; filterRides(); toast("Sifariş ləğv edildi (demo)"); return route(); }
-    try { await updateDoc(doc(db, "taxiRides", r.id), { status: "cancelled", cancelledBy: "driver", cancelReason: reasons[+b.dataset.i], cancelledAtMs: Date.now() }); toast("Sifariş ləğv edildi"); } catch (e) { toast(fbErr(e)); }
+  modal(`<h3>Ləğv etmə səbəbi</h3>${reasons.map((x, i) => `<button class="btn sec" data-i="${i}" style="margin-top:8px">${x}</button>`).join("")}<button class="btn sec" id="mX" style="margin-top:14px">Bağla</button>`, () => {
+    $("mX").onclick = closeModal;
+    $("mdl").querySelectorAll("[data-i]").forEach((b) => b.onclick = async () => {
+      closeModal();
+      if (S.demo) { S.active = null; filterRides(); toast("Sifariş ləğv edildi (demo)"); return route(); }
+      try { await updateDoc(doc(db, "taxiRides", r.id), { status: "cancelled", cancelledBy: "driver", cancelReason: reasons[+b.dataset.i], cancelledAtMs: Date.now() }); toast("Sifariş ləğv edildi"); } catch (e) { toast(fbErr(e)); }
+    });
   });
 }
 const navUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`;
 
 /* ---------------- Ana səhifə ---------------- */
+function pkgBanner() {
+  if (S.demo) return "";
+  if (!pkgActive()) return `<div class="banner" id="pkgB">💳 <div style="flex:1"><b>Həftəlik paket aktiv deyil</b><br><span class="mut">Xəttə çıxmaq üçün ${money(S.settings.weeklyFee)} ₼ paketi aktiv edin</span></div><span class="lnk">Aktiv et</span></div>`;
+  const d = pkgLeftDays(); return d <= 2 ? `<div class="banner y" id="pkgB">⏳ <div style="flex:1"><b>Paket ${d} gün sonra bitir</b><br><span class="mut">${fmtD(S.prof.paidUntilMs)} — vaxtında yeniləyin</span></div><span class="lnk">Yenilə</span></div>` : "";
+}
 function renderHome() {
   show("home"); const el = $("v-home");
   if (S.active) return renderNav();
-  el.innerHTML = `<div class="sw ${S.online ? "on" : ""}" id="swOn"><div><h3 style="margin:0">${S.online ? "Xəttdəsiniz" : "Xəttdən kənardasınız"}</h3><div class="mut">${S.online ? "Yaxınlıqdakı sifarişlər göstərilir" : "Sifariş almaq üçün xəttə çıxın"}</div></div><div class="tog"></div></div>`
+  const exp = expiredDocs();
+  el.innerHTML = pkgBanner() + (exp.length ? `<div class="banner">📄 <div><b>Vaxtı bitmiş sənəd:</b> ${exp.map((d) => esc(d[2])).join(", ")}<br><span class="mut">Profil → Sənədlərim bölməsindən yeniləyin</span></div></div>` : "")
+    + `<div class="sw ${S.online ? "on" : ""}" id="swOn"><div><h3 style="margin:0">${S.online ? "Xəttdəsiniz" : "Xəttdən kənardasınız"}</h3><div class="mut">${S.online ? "Yaxınlıqdakı sifarişlər göstərilir" : "Sifariş almaq üçün xəttə çıxın"}</div></div><div class="tog"></div></div>`
+    + `<div class="stat" style="margin-bottom:12px"><div><span class="mut">Bu gün</span><b>${money(sumFrom(dayStart()))} ₼</b><span class="mut">${cntFrom(dayStart())} səfər</span></div><div><span class="mut">Paket</span><b style="font-size:18px">${S.demo ? "Demo" : pkgActive() ? pkgLeftDays() + " gün" : "Aktiv deyil"}</b><span class="mut">${pkgActive() && !S.demo ? "bitir: " + fmtD(S.prof.paidUntilMs, false) : "Komissiya 0%"}</span></div></div>`
     + (S.online ? (S.pos ? "" : `<div class="card mut">📡 Yeriniz müəyyən edilir…</div>`) : "")
     + (S.online ? (S.rides.length ? S.rides.map(rideCard).join("") : `<div class="card" style="text-align:center"><div class="big">🔍</div><div class="mut">Hazırda yaxınlıqda sifariş yoxdur.<br>Yeni sifariş gələndə səs çalacaq.</div></div>`) : `<div class="card" style="text-align:center"><div class="big">😴</div><div class="mut">Xəttə çıxmaq üçün yuxarıdakı düyməni basın.<br>Ekran açıq qalacaq və yeriniz sərnişinlərə göstəriləcək.</div></div>`);
   $("swOn").onclick = () => setOnline(!S.online);
+  if ($("pkgB")) $("pkgB").onclick = packageModal;
   el.querySelectorAll("[data-acc]").forEach((b) => b.onclick = () => { b.disabled = true; accept(b.dataset.acc); });
   el.querySelectorAll("[data-skip]").forEach((b) => b.onclick = () => { S.hidden.add(b.dataset.skip); filterRides(); });
 }
 function rideCard(r) {
-  return `<div class="ride"><div class="row" style="justify-content:space-between"><div class="p">${money(r.price)} ₼</div><div style="text-align:right"><span class="badge">${r._d != null ? r._d.toFixed(1) + " km uzaqda" : "—"}</span> <span class="badge w">${esc(r.km)} km</span></div></div>
+  const tot = r2((+r.price || 0) + promoOf(r));
+  return `<div class="ride"><div class="row" style="justify-content:space-between"><div class="p">${money(tot)} ₼</div><div style="text-align:right"><span class="badge">${r._d != null ? r._d.toFixed(1) + " km uzaqda" : "—"}</span> <span class="badge w">${esc(r.km)} km</span></div></div>
   <div class="a">📍 ${esc((r.pickup.addr || "").split(",")[0])}</div><div class="a">🏁 ${esc(((r.dropoff && r.dropoff.addr) || "").split(",")[0])}</div>
-  <div class="mut">${r.pay === "cash" ? "💵 Nağd" : "💳 Kart"}${r.prefsText ? " · " + esc(r.prefsText) : ""}${r.note ? " · “" + esc(r.note) + "”" : ""}</div>
+  <div class="mut">${payTxt(r.pay)}${promoOf(r) ? ` · 🎁 promo: şirkət ${money(promoOf(r))} ₼ ödəyir` : ""}${r.prefsText ? " · " + esc(r.prefsText) : ""}${r.note ? " · “" + esc(r.note) + "”" : ""}</div>
   <div class="row" style="margin-top:10px"><button class="btn sec" data-skip="${r.id}">Keç</button><button class="btn" data-acc="${r.id}">Qəbul et</button></div></div>`;
 }
 /* ---------------- Naviqasiya (xəritə + dönmə-dönmə təlimat) ---------------- */
+const STYLE_DARK = [
+  { elementType: "geometry", stylers: [{ color: "#1c1c20" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#b9b9b3" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#141416" }, { weight: 3 }] },
+  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+  { featureType: "poi", elementType: "labels", stylers: [{ visibility: "off" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#1f2a22" }] },
+  { featureType: "road", elementType: "geometry.fill", stylers: [{ color: "#34343a" }] },
+  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#18181b" }] },
+  { featureType: "road.arterial", elementType: "geometry.fill", stylers: [{ color: "#45454c" }] },
+  { featureType: "road.highway", elementType: "geometry.fill", stylers: [{ color: "#6b5a1e" }] },
+  { featureType: "road.highway", elementType: "labels.text.fill", stylers: [{ color: "#ffe9a8" }] },
+  { featureType: "transit.station", stylers: [{ visibility: "off" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0d2b3d" }] }
+];
 function loadMaps() {
   return new Promise((res, rej) => {
     if (window.google && google.maps && google.maps.Map) return res();
@@ -475,7 +701,7 @@ function renderNav() {
     v.classList.remove("hidden"); S.navBuilt = true; S.nav = null;
     loadMaps().then(() => {
       if (!S.navBuilt) return;
-      S.gm = new google.maps.Map($("gmap"), { center: S.pos || r.pickup, zoom: 16, disableDefaultUI: true, clickableIcons: false, gestureHandling: "greedy", styles: STYLE_DARK, backgroundColor: "#10272a", keyboardShortcuts: false });
+      S.gm = new google.maps.Map($("gmap"), { center: S.pos || r.pickup, zoom: 16, disableDefaultUI: true, clickableIcons: false, gestureHandling: "greedy", styles: STYLE_DARK, backgroundColor: "#1c1c20", keyboardShortcuts: false });
       S.gm.addListener("dragstart", () => { if (S.nav) S.nav.follow = false; });
       drawNav();
     }).catch((e) => { const g = $("gmap"); if (g) g.innerHTML = `<div class="mapfail"><div><div style="font-size:42px">🗺️</div><b>Xəritə açılmadı</b><br>${esc(e.message)}<br>Naviqasiya üçün aşağıdakı düymələrdən istifadə edin.</div></div>`; });
@@ -502,8 +728,8 @@ function drawNav() {
   const mk = (id, pos, label) => { if (navMk[id]) navMk[id].setMap(null); navMk[id] = pos ? new google.maps.Marker({ position: pos, map: g, label: { text: label, color: "#fff", fontWeight: "800" } }) : null; };
   mk("A", r.status === "ongoing" ? null : r.pickup, "A"); mk("B", r.dropoff, "B");
   if (N.route && N.route.path.length > 1) {
-    navLines.push(new google.maps.Polyline({ path: N.route.path, strokeColor: "#10C98F", strokeOpacity: 0.25, strokeWeight: 14, map: g, zIndex: 1 }));
-    navLines.push(new google.maps.Polyline({ path: N.route.path, strokeColor: "#12A9CC", strokeOpacity: 1, strokeWeight: 6, map: g, zIndex: 2 }));
+    navLines.push(new google.maps.Polyline({ path: N.route.path, strokeColor: "#FFC20E", strokeOpacity: 0.25, strokeWeight: 14, map: g, zIndex: 1 }));
+    navLines.push(new google.maps.Polyline({ path: N.route.path, strokeColor: "#FFB300", strokeOpacity: 1, strokeWeight: 6, map: g, zIndex: 2 }));
     if (!S.pos) { const b = new google.maps.LatLngBounds(); N.route.path.forEach((q) => b.extend(q)); g.fitBounds(b, 60); }
   }
   moveCar(); movePax();
@@ -518,7 +744,7 @@ function movePax() {
 }
 function moveCar() {
   const g = S.gm; if (!g || !S.pos) return;
-  const icon = { path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW, scale: 6, rotation: S.pos.heading || 0, fillColor: "#10C98F", fillOpacity: 1, strokeColor: "#04100F", strokeWeight: 2 };
+  const icon = { path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW, scale: 6, rotation: S.pos.heading || 0, fillColor: "#FFC20E", fillOpacity: 1, strokeColor: "#111111", strokeWeight: 2 };
   if (!navMk.car) navMk.car = new google.maps.Marker({ position: S.pos, map: g, icon, zIndex: 9 }); else { navMk.car.setPosition(S.pos); navMk.car.setIcon(icon); }
   if (S.nav && S.nav.follow) g.panTo(S.pos);
 }
@@ -549,23 +775,26 @@ function paintTop() {
   el.innerHTML = `<div class="m"><div class="ic">${last ? "🏁" : manIcon(st && st.man)}</div><div style="flex:1"><div class="d">${fmtKm(dNext)}</div><div class="t">${esc((st && st.text) || (last ? "Təyinat nöqtəsinə çatırsınız" : "Düz davam edin"))}</div></div></div>
   <div class="s">${r.status === "ongoing" ? "Təyinata" : "Sərnişinə"}: ${fmtKm(rem.m)} · ${fmtMin(rem.sec)}${r.status === "accepted" && rem.m < 80 ? " · <b style='color:var(--em)'>Çatdınız? “Çatdım” basın</b>" : ""}</div>`;
 }
+
 function paintSheet(r) {
-  const el = $("navSheet"); if (!el) return; const st = r.status, wf = waitFee(r), tot = money((+r.price || 0) + wf), cm = commOf((+r.price || 0) + wf), net = money((+r.price || 0) + wf - cm);
+  const el = $("navSheet"); if (!el) return; const st = r.status, wf = waitFee(r), x = settle(r, wf), tot = money(x.finalPrice);
   const title = { accepted: "Sərnişinə doğru gedin", arrived: "Sərnişini gözləyirsiniz", ongoing: "Səfər davam edir" }[st], tgt = targetOf(r);
-  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><div><b style="font-size:18px">${title}</b><div class="mut">${esc(r.name || "Sərnişin")} · ${esc(r.km)} km · ${r.pay === "cash" ? "💵 Nağd" : "💳 Kart"}</div></div><div style="text-align:right;flex:none"><div style="font-size:24px;font-weight:800;color:var(--em)">${tot} ₼</div><div class="mut">${cm > 0 ? "Xalis " + net + " ₼" : "Komissiya 0%"}${wf ? " · gözləmə +" + money(wf) : ""}</div></div></div>
+  const payLine = r.pay === "online" ? `💳 Onlayn ödəniş — sərnişindən pul ALMAYIN` : r.pay === "cash" ? `💵 Sərnişindən ${tot} ₼ nağd alın` : `💳 POS/köçürmə ilə ${tot} ₼ alın`;
+  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><div><b style="font-size:18px">${title}</b><div class="mut">${esc(r.forName || r.name || "Sərnişin")} · ${esc(r.km)} km · ${payTxt(r.pay)}</div></div><div style="text-align:right;flex:none"><div style="font-size:24px;font-weight:800;color:var(--em)">${money(x.driverEarning)} ₼</div><div class="mut">${x.commission > 0 ? "Komissiya −" + money(x.commission) : "Komissiya 0%"}${wf ? " · gözləmə +" + money(wf) : ""}</div></div></div>
+  <div class="chip" style="margin-bottom:6px">${payLine}</div>${x.promoComp ? `<div class="chip" style="background:rgba(34,197,94,.15);color:#4ade80;margin:0 0 6px 4px">🎁 Promo: ${money(x.promoComp)} ₼ şirkət balansınıza yazır</div>` : ""}
   ${(() => { const pp = paxPos(r); return pp && S.pos ? `<div class="chip" style="background:rgba(255,95,162,.15);color:var(--pink);margin-bottom:6px">👤 Sərnişin sizdən ${fmtKm(hav(S.pos, pp) * 1000)} məsafədədir</div>` : ""; })()}
-  <div class="mut" style="margin:4px 0 10px">${st === "ongoing" ? "🏁" : "📍"} ${esc(tgt.addr || "")}${(r.stops || []).length && st === "ongoing" ? ` · +${r.stops.length} dayanacaq` : ""}${r.note ? `<br>“${esc(r.note)}”` : ""}</div>
-  <div class="row"><a class="btn sec" href="tel:${esc(r.phone || "")}" style="padding:11px">📞 Zəng</a><a class="btn sec" href="sms:${esc(r.phone || "")}" style="padding:11px">💬 SMS</a><a class="btn sec" target="_blank" rel="noopener" href="${navUrl(tgt)}" style="padding:11px">🧭 Google</a><a class="btn sec" target="_blank" rel="noopener" href="${wazeUrl(tgt)}" style="padding:11px">Waze</a></div>
-  ${st === "accepted" ? `<button class="btn" id="aArr" style="margin-top:10px;background:var(--sea);padding:18px">📍 Çatdım</button>` : ""}
+  <div class="mut" style="margin:4px 0 10px">${st === "ongoing" ? "🏁" : "📍"} ${esc(tgt.addr || "")}${(r.stops || []).length && st === "ongoing" ? ` · +${r.stops.length} dayanacaq` : ""}${r.note ? `<br>“${esc(r.note)}”` : ""}${r.prefsText ? `<br>🎛 ${esc(r.prefsText)}` : ""}</div>
+  <div class="row"><a class="btn sec" href="tel:${esc(r.forPhone || r.phone || "")}" style="padding:11px">📞 Zəng</a><a class="btn sec" href="sms:${esc(r.forPhone || r.phone || "")}" style="padding:11px">💬 SMS</a><a class="btn sec" target="_blank" rel="noopener" href="${navUrl(tgt)}" style="padding:11px">🧭 Google</a><a class="btn sec" target="_blank" rel="noopener" href="${wazeUrl(tgt)}" style="padding:11px">Waze</a></div>
+  ${st === "accepted" ? `<button class="btn" id="aArr" style="margin-top:10px;padding:18px">📍 Çatdım</button>` : ""}
   ${st === "arrived" ? `<button class="btn" id="aStart" style="margin-top:10px;padding:18px">▶ Səfəri başlat</button><p class="mut" id="wTxt" style="text-align:center;margin:8px 0 0"></p>` : ""}
   ${st === "ongoing" ? `<button class="btn" id="aDone" style="margin-top:10px;padding:18px">✅ Səfəri bitir · ${tot} ₼</button>` : ""}
-  ${st !== "ongoing" ? `<p style="text-align:center;margin:10px 0 0"><button class="lnk" id="aCan" style="color:#ff7b8c">Sifarişi ləğv et</button></p>` : ""}`;
+  <div class="row" style="margin-top:10px"><a class="btn sec" href="tel:112" style="padding:10px;color:#ff7b8c">🆘 112</a>${st !== "ongoing" ? `<button class="btn sec" id="aCan" style="padding:10px;color:#ff7b8c">Ləğv et</button>` : ""}</div>`;
   if ($("aArr")) $("aArr").onclick = () => setStatus(r, "arrived");
   if ($("aStart")) $("aStart").onclick = () => setStatus(r, "ongoing");
-  if ($("aDone")) $("aDone").onclick = () => { if (confirm("Səfəri bitirmək istəyirsiniz? Sərnişindən " + tot + " ₼ alın.")) setStatus(r, "completed"); };
+  if ($("aDone")) $("aDone").onclick = () => { if (confirm(r.pay === "online" ? "Səfəri bitirmək istəyirsiniz? Ödəniş sərnişinin kartından alınacaq." : "Səfəri bitirmək istəyirsiniz? Sərnişindən " + tot + " ₼ alın.")) setStatus(r, "completed"); };
   if ($("aCan")) $("aCan").onclick = () => cancelActive(r);
   clearInterval(waitTick);
-  if (st === "arrived") waitTick = setInterval(() => { const x = $("wTxt"); if (!x || !S.active) return clearInterval(waitTick); const t = Math.floor((Date.now() - r.arrivedAtMs) / 1000), fr = ((r.tariff && r.tariff.waitFree) != null ? r.tariff.waitFree : S.settings.waitFree) * 60, left = fr - t; x.textContent = left > 0 ? `Pulsuz gözləmə: ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : `Pulsuz gözləmə bitdi · +${money(waitFee(r))} ₼`; }, 1000);
+  if (st === "arrived") waitTick = setInterval(() => { const q = $("wTxt"); if (!q || !S.active) return clearInterval(waitTick); const t = Math.floor((Date.now() - r.arrivedAtMs) / 1000), fr = ((r.tariff && r.tariff.waitFree) != null ? r.tariff.waitFree : S.settings.waitFree) * 60, left = fr - t; q.textContent = left > 0 ? `Pulsuz gözləmə: ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : `Pulsuz gözləmə bitdi · +${money(waitFee(r))} ₼`; }, 1000);
   const h = el.offsetHeight; if (h) $("v-nav").style.setProperty("--sheet-h", h + "px");
 }
 
@@ -576,13 +805,13 @@ function renderOverlay() {
   const r = S.prof && S.prof.approved && S.online && !S.active && S.me ? S.rides[0] : null;
   if (!r) return hideOverlay();
   if (S.ovId === r.id) return;
-  hideOverlay(); S.ovId = r.id; const t0 = Date.now(), el = $("ovr"), cm = commOf(r.price), net = money((+r.price || 0) - cm);
+  hideOverlay(); S.ovId = r.id; const t0 = Date.now(), el = $("ovr"), x = settle(r, 0);
   const pick = r._d != null ? `${r._d.toFixed(1)} km · ≈ ${Math.max(1, Math.round(r._d / 0.45))} dəq` : "—";
-  el.innerHTML = `<div class="hd"><span class="chip">${esc((CLASSES.find((c) => c[0] === r.cls) || [, r.cls])[1])}</span><div class="ring"><svg width="64" height="64"><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><circle id="ovArc" cx="32" cy="32" r="28" fill="none" stroke="#10C98F" stroke-width="6" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="0"/></svg><b id="ovSec">${OV_SEC}</b></div></div>
-    <div class="pr">${net} ₼</div><div class="sub">${cm > 0 ? `Sifariş ${money(r.price)} ₼ · komissiya ${S.settings.commissionPct}% (−${money(cm)} ₼)` : `Komissiya 0% · sizin qazancınız`}</div>
+  el.innerHTML = `<div class="hd"><span class="chip">${esc((CLASSES.find((c) => c[0] === r.cls) || [, r.cls])[1])}</span><div class="ring"><svg width="64" height="64"><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><circle id="ovArc" cx="32" cy="32" r="28" fill="none" stroke="#FFC20E" stroke-width="6" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="0"/></svg><b id="ovSec">${OV_SEC}</b></div></div>
+    <div class="pr">${money(x.driverEarning)} ₼</div><div class="sub">${x.commission > 0 ? `Komissiya ${S.settings.commissionPct}% (−${money(x.commission)} ₼)` : `Komissiya 0% · hamısı sizindir`}${x.promoComp ? ` · 🎁 ${money(x.promoComp)} ₼ şirkətdən` : ""}</div>
     <div class="ovc"><div class="l"><span class="dot a"></span><div><b>${esc((r.pickup.addr || "").split(",").slice(0, 2).join(","))}</b><small>Götürülmə · ${pick}</small></div></div>
       <div class="l"><span class="dot b"></span><div><b>${esc(((r.dropoff && r.dropoff.addr) || "").split(",").slice(0, 2).join(","))}</b><small>Təyinat · ${esc(r.km)} km${r.min ? " · ≈ " + fmtMin(r.min * 60) : ""}</small></div></div></div>
-    <div class="ovc" style="margin-top:10px"><small>${r.pay === "cash" ? "💵 Nağd ödəniş" : "💳 Kartla ödəniş"}${r.prefsText ? " · " + esc(r.prefsText) : ""}${(r.stops || []).length ? " · " + r.stops.length + " dayanacaq" : ""}${r.note ? " · “" + esc(r.note) + "”" : ""}</small></div>
+    <div class="ovc" style="margin-top:10px"><small>${payTxt(r.pay)}${r.prefsText ? " · " + esc(r.prefsText) : ""}${(r.stops || []).length ? " · " + r.stops.length + " dayanacaq" : ""}${r.note ? " · “" + esc(r.note) + "”" : ""}</small></div>
     <div class="acts"><button class="x" id="ovNo" aria-label="Rədd et">✕</button><button class="ok" id="ovOk">Qəbul et</button></div>`;
   el.classList.remove("hidden"); beep();
   ovBeep = setInterval(beep, 2500);
@@ -596,25 +825,118 @@ function renderOverlay() {
 }
 
 /* ---------------- Qazanc ---------------- */
+const dayStart = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(); };
+const weekStart = () => dayStart() - ((new Date().getDay() + 6) % 7) * DAY;
+const monthStart = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1).getTime(); };
+const earnOf = (r) => r.driverEarning != null ? +r.driverEarning : (+r.finalPrice || +r.price || 0);
+const sumFrom = (from, f) => S.history.filter((r) => (r.completedAtMs || 0) >= from && (!f || f(r))).reduce((a, r) => a + earnOf(r), 0);
+const cntFrom = (from) => S.history.filter((r) => (r.completedAtMs || 0) >= from).length;
 function renderEarn() {
-  show("earn"); const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), w0 = d0 - ((now.getDay() + 6) % 7) * 86400000;
-  const sum = (from) => S.history.filter((r) => (r.completedAtMs || 0) >= from).reduce((a, r) => a + (r.driverEarning != null ? +r.driverEarning : (+r.finalPrice || +r.price || 0)), 0), cnt = (from) => S.history.filter((r) => (r.completedAtMs || 0) >= from).length;
-  $("v-earn").innerHTML = `<h2>Qazanc</h2><div class="stat"><div><span class="mut">Bu gün</span><b>${money(sum(d0))} ₼</b><span class="mut">${cnt(d0)} səfər</span></div><div><span class="mut">Bu həftə</span><b>${money(sum(w0))} ₼</b><span class="mut">${cnt(w0)} səfər</span></div></div>
-  <p class="mut">Göstərilən məbləğ komissiyadan sonra sizin xalis qazancınızdır. Hazırkı komissiya: <b>${S.settings.commissionPct || 0}%</b>.</p><h3 style="margin-top:14px">Son səfərlər</h3>`
-    + (S.history.length ? S.history.slice(0, 30).map((r) => `<div class="ride"><div class="row" style="justify-content:space-between"><b>${money(r.driverEarning != null ? r.driverEarning : (r.finalPrice || r.price))} ₼</b><span class="mut">${r.completedAtMs ? new Date(r.completedAtMs).toLocaleString("az-AZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""}</span></div><div class="mut">${esc((r.pickup.addr || "").split(",")[0])} → ${esc(((r.dropoff && r.dropoff.addr) || "").split(",")[0])}${r.rating ? " · ⭐ " + r.rating : ""}</div></div>`).join("") : `<div class="card mut" style="text-align:center">Hələ tamamlanmış səfər yoxdur</div>`);
+  show("earn"); const w0 = weekStart();
+  const online = (r) => r.pay === "online", cash = (r) => r.pay !== "online";
+  const days = Array.from({ length: 7 }, (_, i) => { const a = w0 + i * DAY; return { l: ["B.e", "Ç.a", "Ç", "C.a", "C", "Ş", "B"][i], v: S.history.filter((r) => r.completedAtMs >= a && r.completedAtMs < a + DAY).reduce((s, r) => s + earnOf(r), 0) }; });
+  const mx = Math.max(1, ...days.map((d) => d.v));
+  const rated = S.history.filter((r) => r.rating), avg = rated.length ? rated.reduce((a, r) => a + +r.rating, 0) / rated.length : (+S.prof.rating || 5);
+  const tips = S.history.filter((r) => (r.completedAtMs || 0) >= w0).reduce((a, r) => a + (+r.tip || 0), 0);
+  $("v-earn").innerHTML = `<h2>Qazanc</h2><div class="stat"><div><span class="mut">Bu gün</span><b>${money(sumFrom(dayStart()))} ₼</b><span class="mut">${cntFrom(dayStart())} səfər</span></div><div><span class="mut">Bu həftə</span><b>${money(sumFrom(w0))} ₼</b><span class="mut">${cntFrom(w0)} səfər</span></div><div><span class="mut">Bu ay</span><b>${money(sumFrom(monthStart()))} ₼</b><span class="mut">${cntFrom(monthStart())} səfər</span></div><div><span class="mut">Reytinq</span><b>⭐ ${avg.toFixed(2)}</b><span class="mut">${rated.length} qiymət</span></div></div>
+  <div class="card" style="margin-top:12px"><h3>Bu həftə günlər üzrə</h3><div style="display:flex;gap:6px;align-items:flex-end;height:110px;margin-top:10px">${days.map((d) => `<div style="flex:1;text-align:center"><div style="height:${Math.round(d.v / mx * 80)}px;background:var(--grad);border-radius:6px 6px 2px 2px;min-height:2px"></div><small class="mut">${d.l}</small></div>`).join("")}</div></div>
+  <div class="card"><div class="tx"><span>💵 Nağd/POS (əlinizdə)</span><b>${money(sumFrom(w0, cash))} ₼</b></div><div class="tx"><span>💳 Onlayn kart (balansa)</span><b>${money(sumFrom(w0, online))} ₼</b></div><div class="tx"><span>🎁 Bəxşişlər</span><b>${money(tips)} ₼</b></div><div class="tx"><span>Komissiya</span><b>${S.settings.commissionPct || 0}%</b></div></div>
+  <h3 style="margin-top:14px">Son səfərlər</h3>`
+    + (S.history.length ? S.history.slice(0, 30).map((r) => `<div class="ride"><div class="row" style="justify-content:space-between"><b>${money(earnOf(r))} ₼</b><span class="mut">${fmtD(r.completedAtMs)}</span></div><div class="mut">${esc((r.pickup.addr || "").split(",")[0])} → ${esc(((r.dropoff && r.dropoff.addr) || "").split(",")[0])}<br>${payTxt(r.pay)}${r.pay === "online" ? (r.payStatus === "paid" ? " ✓" : r.payStatus === "failed" ? " ✗ alınmadı" : " · gözlənilir") : ""}${r.rating ? " · ⭐ " + r.rating : ""}${r.tip ? " · bəxşiş +" + money(r.tip) : ""}${r.promoComp ? " · 🎁 +" + money(r.promoComp) : ""}</div></div>`).join("") : `<div class="card mut" style="text-align:center">Hələ tamamlanmış səfər yoxdur</div>`);
 }
+
+/* ---------------- Balans: paket, kartlar, pul çıxarma ---------------- */
+const TXL = { ride_online: "💳 Onlayn səfər", promo_comp: "🎁 Promo kompensasiya", weekly_fee: "📦 Həftəlik paket", withdraw: "🏦 Pul çıxarma", adjust: "⚙️ Düzəliş", bonus: "🏆 Bonus", topup: "➕ Balans artırma", refund: "↩️ Geri qaytarma" };
+function renderWal() {
+  show("wal"); const bal = +(S.wallet && S.wallet.balance) || 0, pend = S.wds.filter((w) => w.status === "pending").reduce((a, w) => a + (+w.amount || 0), 0);
+  $("v-wal").innerHTML = `<h2>Balans</h2>
+  <div class="card"><span class="mut">Mövcud balans</span><div class="bal">${money(bal)} ₼</div><div class="mut">${pend ? "Çıxarılma gözləyir: " + money(pend) + " ₼ · " : ""}Onlayn ödənişlər və promo kompensasiyaları bura yazılır</div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="wW">🏦 Pul çıxar</button><button class="btn sec" id="wT">➕ Artır</button></div></div>
+  <div class="pkg"><div class="row" style="justify-content:space-between"><div><b>📦 Həftəlik paket</b><div class="mut">${S.demo ? "Demo rejim" : pkgActive() ? "Aktivdir · bitir " + fmtD(S.prof.paidUntilMs) : "Aktiv deyil — xəttə çıxa bilməzsiniz"}</div></div><div class="amt">${money(S.settings.weeklyFee)} ₼</div></div>
+    <p class="mut" style="margin:8px 0">Komissiya 0% — sərnişinin ödədiyi pulun hamısı sizindir. Yalnız həftədə ${money(S.settings.weeklyFee)} ₼ platforma haqqı.</p>
+    <button class="btn" id="wP">${pkgActive() ? "Paketi uzat (+7 gün)" : "Paketi aktiv et"}</button></div>
+  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Kartlarım</h3><button class="lnk" id="wC">+ Kart əlavə et</button></div>
+    ${S.cards.length ? S.cards.map((c) => `<div class="ccard"><span style="font-size:22px">💳</span><span class="n">${esc(c.mask || "•••• " + (c.last4 || ""))}</span><span class="badge ${c.status === "active" ? "g" : "w"}">${c.status === "active" ? "Aktiv" : "Gözlənilir"}</span><button data-rmc="${c.id}" style="font-size:18px">🗑</button></div>`).join("") : `<p class="mut" style="margin:0">Pul çıxarmaq və paketi kartla ödəmək üçün bank kartınızı əlavə edin.</p>`}</div>
+  <div class="card"><h3>Pul çıxarma sorğuları</h3>${S.wds.length ? S.wds.slice(0, 10).map((w) => `<div class="tx"><span>${fmtD(w.createdAtMs)}<br><small class="mut">${esc(w.cardMask || "")}</small></span><span style="text-align:right"><b>${money(w.amount)} ₼</b><br><span class="badge ${w.status === "paid" ? "g" : w.status === "rejected" ? "r" : ""}">${{ pending: "Gözləyir", paid: "Ödənildi", rejected: "Rədd edildi", processing: "İcra olunur" }[w.status] || w.status}</span></span></div>`).join("") : `<p class="mut" style="margin:0">Hələ sorğu yoxdur</p>`}</div>
+  <div class="card"><h3>Əməliyyatlar</h3>${S.txs.length ? S.txs.slice(0, 40).map((t) => `<div class="tx"><span>${TXL[t.type] || esc(t.type)}<br><small class="mut">${fmtD(t.createdAtMs)}${t.note ? " · " + esc(t.note) : ""}</small></span><b class="${+t.amount >= 0 ? "p" : "m"}">${+t.amount >= 0 ? "+" : ""}${money(t.amount)} ₼</b></div>`).join("") : `<p class="mut" style="margin:0">Hələ əməliyyat yoxdur</p>`}</div>`;
+  $("wP").onclick = packageModal; $("wC").onclick = () => addCard(); $("wW").onclick = withdrawModal; $("wT").onclick = topupModal;
+  $("v-wal").querySelectorAll("[data-rmc]").forEach((b) => b.onclick = async () => { if (!confirm("Kart silinsin?")) return; try { await updateDoc(doc(db, "taxiCards", b.dataset.rmc), { status: "deleted" }); toast("Kart silindi"); } catch (e) { toast(fbErr(e)); } });
+}
+async function addCard() {
+  if (S.demo) return toast("Demo rejimdə kart əlavə edilmir");
+  if (!S.settings.cardPayments) return toast("Kart əlavə etmə tezliklə aktiv olacaq", 3500);
+  toast("Bank səhifəsi açılır…");
+  try { const r = await callFn("taxiCardRegister", { role: "driver", back: location.href.split("?")[0] }); if (r && r.url) location.href = r.url; else toast("Bank cavab vermədi"); }
+  catch (e) { toast(fbErr(e), 4500); }
+}
+function packageModal() {
+  const fee = +S.settings.weeklyFee || 10, bal = +(S.wallet && S.wallet.balance) || 0, card = S.cards.find((c) => c.status === "active");
+  modal(`<h3>📦 Həftəlik paket — ${money(fee)} ₼</h3>
+    <p class="mut" style="margin:0 0 10px">7 gün limitsiz sifariş, komissiya 0%. ${pkgActive() ? "Yeni 7 gün mövcud müddətin üstünə əlavə olunur (" + fmtD(S.prof.paidUntilMs) + ")." : ""}</p>
+    <button class="btn" id="kW" ${bal >= fee ? "" : "disabled"}>Balansdan ödə (${money(bal)} ₼)</button>
+    <button class="btn sec" id="kC" style="margin-top:10px">💳 ${card ? "Kartla ödə " + esc(card.mask || "") : "Bank kartı ilə ödə"}</button>
+    <a class="btn sec" style="margin-top:10px" href="https://wa.me/${esc(S.settings.whatsapp)}?text=${encodeURIComponent("Salam, YouTaxi sürücü paketini nağd ödəmək istəyirəm. E-poçt: " + ((S.me && S.me.email) || ""))}">💵 Ofisdə nağd ödə (WhatsApp)</a>
+    <div class="err" id="kErr"></div><button class="btn sec" id="kX" style="margin-top:10px">Bağla</button>`, () => {
+    $("kX").onclick = closeModal;
+    $("kW").onclick = async () => { $("kW").disabled = true; try { await callFn("taxiPackagePay", { method: "wallet" }); closeModal(); toast("✅ Paket aktivləşdi", 3500); } catch (e) { $("kErr").textContent = fbErr(e); $("kW").disabled = false; } };
+    $("kC").onclick = async () => {
+      if (!S.settings.cardPayments) { $("kErr").textContent = "Kartla ödəniş tezliklə aktiv olacaq. Hələlik balansdan və ya ofisdə nağd ödəyin."; return; }
+      $("kC").disabled = true; try { const r = await callFn("taxiPackagePay", { method: "card", cardId: card ? card.id : "", back: location.href.split("?")[0] }); if (r && r.url) location.href = r.url; else { closeModal(); toast("✅ Paket aktivləşdi", 3500); } } catch (e) { $("kErr").textContent = fbErr(e); $("kC").disabled = false; }
+    };
+  });
+}
+function topupModal() {
+  modal(`<h3>➕ Balansı artır</h3><p class="mut">Balansı paket ödənişi üçün əvvəlcədən artıra bilərsiniz.</p><label>Məbləğ (₼)</label><input id="tA" type="number" inputmode="decimal" min="1" value="${money(S.settings.weeklyFee)}">
+    <div class="err" id="tErr"></div><button class="btn" id="tGo">Kartla artır</button><button class="btn sec" id="tX" style="margin-top:10px">Bağla</button>`, () => {
+    $("tX").onclick = closeModal;
+    $("tGo").onclick = async () => {
+      const a = r2($("tA").value); if (!(a >= 1)) return $("tErr").textContent = "Məbləği yazın";
+      if (S.demo) return $("tErr").textContent = "Demo rejimdə mümkün deyil";
+      if (!S.settings.cardPayments) return $("tErr").textContent = "Kartla ödəniş tezliklə aktiv olacaq";
+      $("tGo").disabled = true; try { const r = await callFn("taxiTopup", { amount: a, back: location.href.split("?")[0] }); if (r && r.url) location.href = r.url; } catch (e) { $("tErr").textContent = fbErr(e); $("tGo").disabled = false; }
+    };
+  });
+}
+function withdrawModal() {
+  const bal = +(S.wallet && S.wallet.balance) || 0, min = +S.settings.minWithdraw || 5, pend = S.wds.filter((w) => w.status === "pending").reduce((a, w) => a + (+w.amount || 0), 0), avail = r2(bal - pend);
+  const cards = S.cards.filter((c) => c.status === "active");
+  modal(`<h3>🏦 Pul çıxar</h3><p class="mut" style="margin:0 0 8px">Çıxarıla bilən: <b>${money(avail)} ₼</b> · minimum ${money(min)} ₼. Pul bank kartınıza köçürülür.</p>
+    <label>Məbləğ (₼)</label><input id="xA" type="number" inputmode="decimal" min="${min}" max="${avail}" value="${avail >= min ? money(avail) : ""}">
+    <label>Kart</label>${cards.length ? `<select id="xC">${cards.map((c) => `<option value="${c.id}">${esc(c.mask || c.last4 || "Kart")}</option>`).join("")}</select>` : `<input id="xN" inputmode="numeric" placeholder="Kart nömrəsi (16 rəqəm)" maxlength="19"><input id="xH" placeholder="Kart sahibinin adı" style="margin-top:8px">`}
+    <div class="err" id="xErr"></div><button class="btn" id="xGo">Sorğu göndər</button><button class="btn sec" id="xX" style="margin-top:10px">Bağla</button>`, () => {
+    $("xX").onclick = closeModal;
+    $("xGo").onclick = async () => {
+      const a = r2($("xA").value), er = (m) => $("xErr").textContent = m;
+      if (S.demo) return er("Demo rejimdə mümkün deyil");
+      if (!(a >= min)) return er("Minimum " + money(min) + " ₼"); if (a > avail) return er("Balans kifayət etmir");
+      let card = {};
+      if ($("xC")) { const c = cards.find((x) => x.id === $("xC").value); card = { cardId: c.id, cardMask: c.mask || "" }; }
+      else { const n = $("xN").value.replace(/\D/g, ""); if (n.length !== 16 || !luhn(n)) return er("Kart nömrəsi düzgün deyil"); if ($("xH").value.trim().length < 3) return er("Kart sahibinin adını yazın"); card = { cardMask: n.slice(0, 4) + " •••• •••• " + n.slice(-4), cardNumber: n, cardHolder: $("xH").value.trim().toUpperCase() }; }
+      $("xGo").disabled = true;
+      try { await addDoc(collection(db, "taxiWithdrawals"), { uid: S.me.uid, name: S.prof.name || "", phone: S.prof.phone || "", amount: a, status: "pending", createdAtMs: Date.now(), ...card }); closeModal(); toast("Sorğu göndərildi ✅ — adətən 24 saat ərzində icra olunur", 4500); }
+      catch (e) { er(fbErr(e)); $("xGo").disabled = false; }
+    };
+  });
+}
+function luhn(n) { let s = 0, alt = false; for (let i = n.length - 1; i >= 0; i--) { let d = +n[i]; if (alt) { d *= 2; if (d > 9) d -= 9; } s += d; alt = !alt; } return s % 10 === 0; }
 
 /* ---------------- Profil ---------------- */
 function renderMe() {
   show("me"); const p = S.prof;
-  $("v-me").innerHTML = `<h2>Profil</h2><div class="card"><h3>${esc(p.name)}</h3><div class="mut">${esc(p.phone)}<br>${esc(p.color)} ${esc(p.car)} · ${esc(p.plate)}<br>Sinif: ${esc((CLASSES.find((c) => c[0] === p.cls) || [, p.cls])[1])} · ⭐ ${(+p.rating || 5).toFixed(1)}</div></div>
-  <button class="btn sec" id="mEd">Məlumatları dəyiş</button>
+  const docsBad = DOCS.filter((d) => ["rejected"].includes(docSt(d[0]))).length + expiredDocs().length;
+  $("v-me").innerHTML = `<h2>Profil</h2><div class="card"><div class="row" style="gap:14px"><div style="flex:none;width:64px;height:64px;border-radius:50%;overflow:hidden;background:var(--grad);display:grid;place-items:center;font-size:28px;color:#1a1300;font-weight:800">${p.photo ? `<img src="${esc(p.photo)}" style="width:100%;height:100%;object-fit:cover" alt="">` : esc((p.name || "S")[0])}</div><div><h3>${esc(p.name)}</h3><div class="mut">${esc(p.phone)}<br>${esc(p.color)} ${esc(p.car)}${p.carYear ? " (" + p.carYear + ")" : ""} · ${esc(p.plate)}<br>Sinif: ${esc((CLASSES.find((c) => c[0] === p.cls) || [, p.cls])[1])} · ⭐ ${(+p.rating || 5).toFixed(1)} · ${(+p.trips || S.history.length)} səfər</div></div></div></div>
+  <button class="btn sec" id="mDocs">📄 Sənədlərim ${docsBad ? `<span class="badge r">${docsBad}</span>` : ""}</button>
+  <button class="btn sec" id="mEd" style="margin-top:10px">👤 Şəxsi məlumatlar</button>
+  <button class="btn sec" id="mCar" style="margin-top:10px">🚗 Avtomobil</button>
+  <button class="btn sec" id="mRef" style="margin-top:10px">🎁 Dostunu dəvət et</button>
+  <a class="btn sec" style="margin-top:10px" href="https://wa.me/${esc(S.settings.whatsapp)}">💬 Dəstək (WhatsApp)</a>
   <a class="btn sec" style="margin-top:10px" href="privacy-policy.html">Gizlilik siyasəti</a>
   <a class="btn sec" style="margin-top:10px" href="delete-account.html">Hesabın silinməsi</a>
-  <a class="btn sec" style="margin-top:10px" href="https://wa.me/994702484852">Dəstək (WhatsApp)</a>
   <button class="btn red" id="mOut" style="margin-top:10px">Çıxış</button>
-  <button class="btn sec" id="mDel" style="margin-top:10px;color:#ff7b8c">Hesabı və məlumatlarımı sil</button>`;
-  $("mEd").onclick = () => profView(true);
+  <button class="btn sec" id="mDel" style="margin-top:10px;color:#ff7b8c">Hesabı və məlumatlarımı sil</button>
+  <p class="mut" style="text-align:center;margin-top:14px">YouTaxi Sürücü · v4.0</p>`;
+  $("mEd").onclick = () => profView(true); $("mCar").onclick = () => carView("car"); $("mDocs").onclick = () => S.demo ? toast("Demo rejim") : docsView(true);
+  $("mRef").onclick = () => { const code = (S.me.uid || "").slice(0, 6).toUpperCase(), t = `YouTaxi-də sürücü ol — komissiya 0%! Dəvət kodum: ${code}`; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else { navigator.clipboard && navigator.clipboard.writeText(t); toast("Mətn kopyalandı"); } };
   if (S.demo) $("mDel").classList.add("hidden");
   $("mOut").onclick = async () => { if (S.active) return toast("Aktiv sifariş var"); await setOnline(false); if (S.demo) { S.demo = false; S.me = null; S.prof = null; return route(); } signOut(auth); };
   $("mDel").onclick = async () => {
@@ -626,6 +948,7 @@ function renderMe() {
     try {
       await setOnline(false);
       await deleteDoc(doc(db, "taxiDrivers", uid)).catch(() => {});
+      for (const d of DOCS) await deleteDoc(doc(db, "taxiDriverDocs", uid + "__" + d[0])).catch(() => {});
       await deleteDoc(doc(db, "taxiDriverProfiles", uid));
       await deleteUser(u);
       toast("Hesabınız silindi");
@@ -638,42 +961,61 @@ function demoRides() {
   const b = { lat: 40.4093, lng: 49.8671 }, now = Date.now();
   return [
     { id: "d1", uid: "x", name: "Nigar", phone: "+994500000001", cls: "eko", pay: "cash", price: 4.4, km: 5.2, status: "searching", createdAtMs: now, custLat: 40.4098, custLng: 49.8676, custAtMs: now + 3600000, pickup: { ...b, addr: "28 Mall, Bakı" }, dropoff: { lat: 40.37, lng: 49.85, addr: "Nərimanov metrosu, Bakı" }, tariff: { waitFree: 3, waitPerMin: 0.2 } },
-    { id: "d2", uid: "x", name: "Rauf", phone: "+994500000002", cls: "eko", pay: "card", price: 7.9, km: 9.1, status: "searching", createdAtMs: now, pickup: { lat: 40.4145, lng: 49.8712, addr: "Fəvvarələr meydanı, Bakı" }, dropoff: { lat: 40.4677, lng: 50.0467, addr: "Heydər Əliyev hava limanı" }, prefsText: "Sakit səfər", tariff: { waitFree: 3, waitPerMin: 0.2 } }
+    { id: "d2", uid: "x", name: "Rauf", phone: "+994500000002", cls: "eko", pay: "online", price: 0, promoDiscount: 7.9, promo: "PIZZA-TAKSI", km: 9.1, status: "searching", createdAtMs: now, pickup: { lat: 40.4145, lng: 49.8712, addr: "Fəvvarələr meydanı, Bakı" }, dropoff: { lat: 40.4677, lng: 50.0467, addr: "Heydər Əliyev hava limanı" }, prefsText: "Sakit səfər", tariff: { waitFree: 3, waitPerMin: 0.2 } }
   ].map((r) => ({ ...r, _d: r.id === "d1" ? 0.4 : 1.1 }));
 }
 function startDemo() {
-  S.demo = true; S.me = { uid: "demo", email: "demo@goroute.az" };
-  S.prof = { name: "Demo Sürücü", phone: "+994500000000", car: "Toyota Camry", color: "Ağ", plate: "10-DE-001", cls: "eko", approved: true, rating: 4.9 };
-  S.online = false; S.active = null; S.rides = []; S.history = []; S.tab = "home";
+  S.demo = true; S.me = { uid: "demo", email: "demo@youtaxi.az" };
+  S.prof = { name: "Demo Sürücü", firstName: "Demo", phone: "+994500000000", car: "Toyota Prius", carYear: 2021, color: "Ağ", plate: "10-DE-001", cls: "eko", approved: true, rating: 4.9, paidUntilMs: Date.now() + 5 * DAY };
+  S.online = false; S.active = null; S.rides = []; S.history = []; S.tab = "home"; S.wallet = { balance: 12.5 }; S.txs = []; S.cards = []; S.wds = [];
   toast("Demo rejimi: heç nə yadda saxlanmır", 3500); route();
 }
 
 /* ---------------- Marşrut ---------------- */
 function route() {
   if (!S.me) { hideOverlay(); hideNav(); return authView(); }
-  if (!S.prof) return profView(false);
-  if (!S.prof.approved) return waitView();
+  if (!S.prof) { S.regStep = 0; return profView(false); }
+  if (!S.prof.approved) { hideOverlay(); hideNav(); if (!S.prof.status || S.prof.status === "draft") return profView(false); return waitView(); }
+  if (S.prof.status === "blocked") { hideOverlay(); hideNav(); return waitView(); }
   if (S.active) { hideOverlay(); return renderNav(); }
   hideNav(); renderOverlay();
   if (S.tab === "earn") return renderEarn();
+  if (S.tab === "wal") return renderWal();
   if (S.tab === "me") return renderMe();
   renderHome();
 }
-async function loadSettings() { try { const d = await getDoc(doc(db, "settings", "taxi")); if (d.exists()) { const v = d.data(); if (v.waitFree != null) S.settings.waitFree = +v.waitFree; if (v.waitPerMin != null) S.settings.waitPerMin = +v.waitPerMin; if (v.commissionPct != null) S.settings.commissionPct = Math.min(100, Math.max(0, +v.commissionPct || 0)); } } catch (e) {} }
+function loadSettings() {
+  return onSnapshot(doc(db, "settings", "taxi"), (d) => {
+    if (!d.exists()) return; const v = d.data();
+    for (const k of ["waitFree", "waitPerMin", "weeklyFee", "trialDays", "maxCarAge", "minWithdraw"]) if (v[k] != null && isFinite(+v[k])) S.settings[k] = +v[k];
+    if (v.commissionPct != null) S.settings.commissionPct = Math.min(100, Math.max(0, +v.commissionPct || 0));
+    if (v.cardPayments != null) S.settings.cardPayments = !!v.cardPayments;
+    if (v.whatsapp) S.settings.whatsapp = String(v.whatsapp);
+    if (S.me && !S.active && S.prof && S.prof.approved) route();
+  }, () => {});
+}
 
 onAuthStateChanged(auth, (u) => {
   if (S.demo && !u) return;
   S.demo = false; S.me = u;
-  if (unsubProf) { unsubProf(); unsubProf = null; } if (unsubActive) { unsubActive(); unsubActive = null; } if (unsubRides) { unsubRides(); unsubRides = null; }
-  if (!u) { S.prof = null; S.active = null; stopGeo(); return authView(); }
-  show("load"); loadSettings();
+  if (unsubProf) { unsubProf(); unsubProf = null; } if (unsubActive) { unsubActive(); unsubActive = null; } if (unsubRides) { unsubRides(); unsubRides = null; } if (unsubDocs) { unsubDocs(); unsubDocs = null; }
+  unsubWal.forEach((f) => f()); unsubWal = [];
+  if (!u) { S.prof = null; S.active = null; S.docs = {}; stopGeo(); return authView(); }
+  show("load"); S.regStep = +(localStorage.getItem("ytdStep") || 0);
+  unsubDocs = onSnapshot(query(collection(db, "taxiDriverDocs"), where("uid", "==", u.uid), limit(30)), (sn) => {
+    S.docs = {}; sn.forEach((d) => { const x = d.data(); S.docs[x.type] = x; });
+    if (S.prof && !S.prof.approved) route();
+  }, () => {});
   unsubProf = onSnapshot(doc(db, "taxiDriverProfiles", u.uid), (d) => {
     const wasApproved = S.prof && S.prof.approved; S.prof = d.exists() ? d.data() : null;
-    if (S.prof && S.prof.approved && !wasApproved) { watchActive(); if (S.online) { startGeo(); watchRides(); pushState(); } }
-    route();
+    if (S.prof && !S.prof.approved && S.prof.status === "draft" && !localStorage.getItem("ytdStep")) S.regStep = S.prof.car ? 2 : S.prof.phone ? 1 : 0;
+    if (S.prof && S.prof.approved && !wasApproved) { watchActive(); watchWallet(); if (S.online && pkgActive()) { startGeo(); watchRides(); pushState(); } else if (S.online) { S.online = false; } }
+    if (!S.active) route();
   }, (e) => { toast(fbErr(e), 4000); route(); });
 });
-
+/* Bank səhifəsindən qayıdış: ?pay=ok / ?pay=fail */
+(() => { const q = new URLSearchParams(location.search); if (q.get("pay")) { toast(q.get("pay") === "ok" ? "✅ Əməliyyat uğurla tamamlandı" : "❌ Əməliyyat alınmadı", 4500); history.replaceState(null, "", location.pathname); S.tab = "wal"; } })();
+loadSettings();
 if ("serviceWorker" in navigator && !NATIVE) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>

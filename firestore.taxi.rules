@@ -1,66 +1,99 @@
 // ============================================================================
-//  GO ROUTE Taksi + Sürücü — Firestore qaydaları (YALNIZ taksi kolleksiyaları)
+//  YouTaxi (müştəri) + YouTaxi Sürücü + YouTaxi Admin + Total Admin
+//  Firestore qaydaları — YALNIZ taksi kolleksiyaları  (v4, dekabr 2026)
 //
-//  DİQQƏT: "bkaugo" layihəsi digər tətbiqlərlə (kuryer, müştəri, admin…) ortaqdır.
-//  Firestore-da yalnız BİR qayda faylı var — "firebase deploy" onu tam əvəz edir.
-//  Ona görə bu faylı olduğu kimi deploy ETMƏYİN. Aşağıdakı funksiya və "match"
-//  bloklarını Firebase Console → Firestore → Rules-dakı MÖVCUD qaydaların
-//  "match /databases/{database}/documents { ... }" daxilinə əlavə edin.
-//  (Mövcud qaydalardakı eyni adlı funksiya varsa adını dəyişin.)
+//  DİQQƏT: "bkaugo" layihəsi GO ROUTE tətbiqləri ilə ortaqdır və Firestore-da
+//  yalnız BİR qayda faylı olur. Bu faylı olduğu kimi deploy ETMƏYİN.
+//  Firebase Console → Firestore → Rules açın və aşağıdakı "BAŞLA" ilə "BİTİR"
+//  arasındakı hər şeyi mövcud  match /databases/{database}/documents { ... }
+//  blokunun İÇİNƏ, sonuna yapışdırın → Publish.
+//  Köhnə taksi qaydaları (taxiDriverProfiles, taxiDrivers, taxiRides) varsa,
+//  əvvəlcə onları silin ki, təkrarlanmasın.
 //
-//  Admin: Console-da "admins/{uid}" sənədi yaradın (hər hansı sahə ilə) — həmin
-//  istifadəçi sürücüləri təsdiqləyə bilər (taxiDriverProfiles.approved = true).
-//  Bir də mövcud admin mexanizminiz varsa isTaxiAdmin()-i ona uyğunlaşdırın.
+//  Pul ilə bağlı kolleksiyalara (taxiWallets, taxiWalletTx, taxiCards) yalnız
+//  admin və Cloud Functions (functions-taxi) yaza bilər — Functions qaydalardan
+//  asılı deyil (Admin SDK).
 // ============================================================================
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function taxiSignedIn() { return request.auth != null; }
-    function isTaxiAdmin() {
-      return taxiSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    // ======================= BAŞLA =======================
+    function ytIn() { return request.auth != null; }
+    function ytAdmin() {
+      return ytIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) != false;
     }
-    function isApprovedTaxiDriver() {
-      return taxiSignedIn()
-        && exists(/databases/$(database)/documents/taxiDriverProfiles/$(request.auth.uid))
-        && get(/databases/$(database)/documents/taxiDriverProfiles/$(request.auth.uid)).data.approved == true;
+    function ytProf() { return get(/databases/$(database)/documents/taxiDriverProfiles/$(request.auth.uid)).data; }
+    function ytDriver() {
+      return ytIn() && exists(/databases/$(database)/documents/taxiDriverProfiles/$(request.auth.uid))
+        && ytProf().get('approved', false) == true && ytProf().get('status', 'approved') != 'blocked';
+    }
+    // Həftəlik paket ödənilib (və ya sınaq müddətidir)
+    function ytPaid() { return ytDriver() && ytProf().get('paidUntilMs', 0) > request.time.toMillis(); }
+
+    // ---- Parametrlər (tariflər) — hamı oxuyur, admin yazır ----
+    match /settings/taxi {
+      allow read: if true;
+      allow write: if ytAdmin();
     }
 
-    // ---- Sürücü profili (şəxsi; yalnız özü və admin oxuyur) ----
+    // ---- Sürücü profili ----
     match /taxiDriverProfiles/{uid} {
-      allow read: if taxiSignedIn() && (request.auth.uid == uid || isTaxiAdmin());
-      allow create: if taxiSignedIn() && request.auth.uid == uid
+      allow read: if ytIn() && (request.auth.uid == uid || ytAdmin());
+      allow create: if ytIn() && request.auth.uid == uid
         && request.resource.data.uid == uid
         && request.resource.data.approved == false
-        && request.resource.data.keys().hasOnly(['uid','name','phone','car','color','plate','cls','email','approved','rating','trips','createdAtMs','photo']);
-      allow update: if isTaxiAdmin()
-        || (taxiSignedIn() && request.auth.uid == uid
-            && request.resource.data.approved == resource.data.approved
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','car','color','plate','cls','photo']));
-      allow delete: if taxiSignedIn() && (request.auth.uid == uid || isTaxiAdmin());
+        && request.resource.data.get('status', 'draft') == 'draft'
+        && request.resource.data.get('paidUntilMs', 0) == 0;
+      allow update: if ytAdmin()
+        || (ytIn() && request.auth.uid == uid
+            // təsdiq, blok, paket, reytinq yalnız admin/Functions tərəfindən dəyişir
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid','email','approved','approvedAtMs','approvedBy','paidUntilMs','lastPaidAtMs','rating','trips','rejectReason','blockReason','blockedAtMs','createdAtMs'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
+                || (request.resource.data.status == 'pending' && resource.data.get('status', 'draft') in ['draft', 'rejected', 'pending'])));
+      allow delete: if ytIn() && (request.auth.uid == uid || ytAdmin());
     }
 
-    // ---- Canlı sürücü vəziyyəti (müştərilər xəritədə görür; ad/telefon yoxdur) ----
+    // ---- Sürücü sənədləri (ID: {uid}__{növ}; şəkil base64, < 1 MB) ----
+    match /taxiDriverDocs/{id} {
+      allow read: if ytIn() && (resource.data.uid == request.auth.uid || ytAdmin());
+      allow create, update: if ytAdmin()
+        || (ytIn() && id.matches(request.auth.uid + '__[a-z]+')
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.status == 'pending'
+            && request.resource.size() < 1000000);
+      allow delete: if ytIn() && (id.matches(request.auth.uid + '__[a-z]+') || ytAdmin());
+    }
+
+    // ---- Canlı sürücü vəziyyəti (müştəri xəritədə görür) ----
     match /taxiDrivers/{id} {
-      allow read: if taxiSignedIn();
-      allow create, update: if taxiSignedIn() && request.auth.uid == id && isApprovedTaxiDriver()
-        && request.resource.data.keys().hasOnly(['online','busy','cls','uid','name','lat','lng','heading','acc','updatedAtMs']);
-      allow delete: if taxiSignedIn() && (request.auth.uid == id || isTaxiAdmin());
+      allow read: if ytIn();
+      allow create, update: if ytAdmin()
+        || (ytIn() && request.auth.uid == id && ytDriver()
+            && request.resource.data.keys().hasOnly(['online','busy','cls','uid','name','lat','lng','heading','acc','updatedAtMs'])
+            // xəttə çıxmaq üçün paket aktiv olmalıdır; xəttdən çıxmaq həmişə olar
+            && (request.resource.data.get('online', false) == false || ytPaid()));
+      allow delete: if ytIn() && (request.auth.uid == id || ytAdmin());
     }
 
     // ---- Sifarişlər ----
     match /taxiRides/{id} {
-      // sərnişin öz sifarişini; sürücü öz sifarişini; təsdiqlənmiş sürücü isə axtarışdakı sifarişləri görür
-      allow read: if taxiSignedIn() && (
+      allow read: if ytIn() && (
         resource.data.uid == request.auth.uid
         || resource.data.get('driverId', '') == request.auth.uid
-        || (resource.data.status == 'searching' && isApprovedTaxiDriver())
-        || isTaxiAdmin());
+        || (resource.data.status == 'searching' && ytDriver())
+        || ytAdmin());
 
-      allow create: if taxiSignedIn() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status in ['searching', 'scheduled'];
+      allow create: if ytIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status in ['searching', 'scheduled']
+        && request.resource.data.get('payStatus', '') in ['', 'pending']
+        && request.resource.data.get('promoPaid', false) == false
+        && request.resource.data.get('promoDiscount', 0) >= 0
+        && request.resource.data.get('promoDiscount', 0) <= 50
+        && (request.resource.data.get('promoDiscount', 0) == 0 || request.resource.data.get('promo', '') != '');
 
-      allow update: if taxiSignedIn() && (
+      allow update: if ytIn() && (
         // 1) Sərnişin: ləğv, yenidən axtarış, qiymətləndirmə
         (resource.data.uid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','cancelledBy','cancelReason','cancelledAtMs','createdAtMs','retries','rating','tip','feedback','ratedAtMs','custLat','custLng','custAtMs'])
@@ -68,8 +101,8 @@ service cloud.firestore {
               || (request.resource.data.status == 'cancelled' && resource.data.status in ['searching','scheduled','accepted','arrived','no_driver'])
               || (request.resource.data.status == 'no_driver' && resource.data.status == 'searching')
               || (request.resource.data.status == 'searching' && resource.data.status in ['no_driver','scheduled'])))
-        // 2) Sürücü sifarişi qəbul edir
-        || (isApprovedTaxiDriver()
+        // 2) Sürücü sifarişi qəbul edir (paket aktiv olmalıdır)
+        || (ytPaid()
           && resource.data.status == 'searching'
           && request.resource.data.status == 'accepted'
           && request.resource.data.get('driverId', '') == request.auth.uid
@@ -78,10 +111,61 @@ service cloud.firestore {
         || (resource.data.get('driverId', '') == request.auth.uid
           && resource.data.status in ['accepted','arrived','ongoing']
           && request.resource.data.status in ['arrived','ongoing','completed','cancelled']
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','arrivedAtMs','startedAtMs','completedAtMs','waitFee','finalPrice','commissionPct','commission','driverEarning','cancelledBy','cancelReason','cancelledAtMs']))
-        || isTaxiAdmin());
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','arrivedAtMs','startedAtMs','completedAtMs','waitFee','finalPrice','commissionPct','commission','driverEarning','promoComp','cancelledBy','cancelReason','cancelledAtMs']))
+        || ytAdmin());
 
-      allow delete: if isTaxiAdmin();
+      allow delete: if ytAdmin();
     }
+
+    // ---- Promo kodlar ----
+    match /taxiPromos/{code} {
+      allow read: if ytIn();
+      allow create, delete: if ytAdmin();
+      // müştəri yalnız "istifadə etdim" qeydini yazır: uses +1 və usedBy.{öz uid}
+      allow update: if ytAdmin()
+        || (ytIn()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses','usedBy'])
+            && request.resource.data.uses == resource.data.get('uses', 0) + 1
+            && (resource.data.get('maxUses', 0) == 0 || request.resource.data.uses <= resource.data.maxUses)
+            && request.resource.data.usedBy.diff(resource.data.get('usedBy', {})).affectedKeys().hasOnly([request.auth.uid]));
+    }
+
+    // ---- Kampaniyalar (Total Admin) — banner üçün hamı oxuyur ----
+    match /promoCampaigns/{id} {
+      allow read: if true;
+      allow write: if ytAdmin();
+    }
+
+    // ---- Balans və əməliyyatlar — yalnız oxumaq (yazan: admin / Functions) ----
+    match /taxiWallets/{uid} {
+      allow read: if ytIn() && (request.auth.uid == uid || ytAdmin());
+      allow write: if ytAdmin();
+    }
+    match /taxiWalletTx/{id} {
+      allow read: if ytIn() && (resource.data.uid == request.auth.uid || ytAdmin());
+      allow write: if ytAdmin();
+    }
+
+    // ---- Saxlanmış kartlar (yalnız maska + Epoint card_id) ----
+    match /taxiCards/{id} {
+      allow read: if ytIn() && (resource.data.uid == request.auth.uid || ytAdmin());
+      allow update: if ytAdmin()
+        || (ytIn() && resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status == 'deleted');
+      allow create, delete: if ytAdmin();
+    }
+
+    // ---- Pul çıxarma sorğuları ----
+    match /taxiWithdrawals/{id} {
+      allow read: if ytIn() && (resource.data.uid == request.auth.uid || ytAdmin());
+      allow create: if ytDriver()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is number && request.resource.data.amount > 0
+        && request.resource.data.amount <= get(/databases/$(database)/documents/taxiWallets/$(request.auth.uid)).data.get('balance', 0);
+      allow update, delete: if ytAdmin();
+    }
+    // ======================= BİTİR =======================
   }
 }

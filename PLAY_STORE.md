@@ -1,76 +1,51 @@
-# Go Route Sürücü — Play Store hazırlıq bələdçisi
+# YouTaxi Sürücü — Google Play və App Store-a çıxarış
 
 | | |
 |---|---|
-| Təklif olunan Android paket ID | `com.goroute.surucu` (digər tətbiqlər: `com.goroute.user`, `com.goroute.kuryer`) |
-| Repo / Pages ünvanı | `https://github.com/seymur048ibrahimov-wq/yousurucu` |
+| Tətbiq adı | **YouTaxi Sürücü** |
+| Android paket ID | `az.goroute.youtaxi.surucu` (müştəri tətbiqi: `az.goroute.youtaxi`) |
+| Ünvan (GitHub Pages) | `https://seymur048ibrahimov-wq.github.io/yousurucu/` |
 | Firebase layihəsi | `bkaugo` |
+| Developer hesabı | GO ROUTE MMC (D-U-N-S nömrəsi var) |
 
-## Firebase qurulumu (layihə: `bkaugo`)
+## 1. Firebase (bir dəfə)
+Ümumi quraşdırma **youtaxi** reposundakı `README.md` faylındadır: qaydalar, admin, Functions və Epoint. Bu tətbiq üçün əlavə olaraq bunu yoxlayın: **Authentication → Authorized domains** siyahısında `seymur048ibrahimov-wq.github.io` olmalıdır.
 
-> `bkaugo` layihəsi digər Go Route tətbiqləri ilə ortaqdır. Aşağıdakı addımlar mövcud məlumata toxunmur.
+## 2. Google Play (PWABuilder / TWA)
+1. Repo → **Settings → Pages → Deploy from branch → main / (root)**.
+2. https://www.pwabuilder.com saytına `https://seymur048ibrahimov-wq.github.io/yousurucu/` ünvanını yazın, sonra **Package for stores → Android** seçin.
+   - Package ID: `az.goroute.youtaxi.surucu`. App name: `YouTaxi Sürücü`.
+   - Signing key: **Create new**. Açar faylını və parolu mütləq saxlayın: onsuz yeniləmə yükləmək olmur.
+   - **Location delegation: ON**. Notifications: ON. Display: standalone. Orientation: portrait.
+3. Zip faylının içindəki `assetlinks.json` faylını açın. **Digital Asset Links faylı domenin kökündə olmalıdır**, repo qovluğunda işləmir:
+   - GitHub-da `seymur048ibrahimov-wq.github.io` adlı repo yaradın.
+   - İçinə `.well-known/assetlinks.json` və boş `.nojekyll` faylı qoyun.
+   - Bütün tətbiqlərin (YouTaxi, YouTaxi Sürücü, GO ROUTE tətbiqləri) SHA-256 barmaq izlərini **bir massivdə** yazın.
+   - Play Console-da **App signing** səhifəsindəki SHA-256 barmaq izini də əlavə edin.
+   - Yazmasanız, tətbiqin yuxarısında brauzer zolağı görünəcək.
+4. Play Console → **Create app** → `.aab` faylını **Internal testing** bölməsinə yükləyin, sonra Production-a keçirin.
+5. **Store listing:**
+   - ikon: `store/playstore-icon-512.png`
+   - feature graphic: `store/feature-graphic-1024x500.png`
+   - telefon ekranlarından ən azı 2 şəkil
+6. **App content** bölməsi:
+   - **Privacy policy:** `https://seymur048ibrahimov-wq.github.io/yousurucu/privacy-policy.html`
+   - **Hesabın silinməsi:** `https://seymur048ibrahimov-wq.github.io/yousurucu/delete-account.html`. Tətbiqin içində də var: Profil → Hesabı sil.
+   - **Data safety:**
+     - toplanan məlumatlar: dəqiq yer (yalnız tətbiq açıq olanda), ad, telefon, e-poçt, foto (sənədlər), maliyyə məlumatı (yalnız kartın maskası; ödənişi Epoint emal edir)
+     - şifrələnir: Bəli
+     - silinmə istənilə bilər: Bəli
+   - **Location permission:** yalnız ön planda istifadə olunur ("Foreground only").
+   - Hədəf auditoriya: 18 yaşdan yuxarı. Kateqoriya: **Maps & Navigation** və ya **Travel & Local**.
 
-1. **Authentication → Sign-in method:** *Email/Password* və *Google* aktiv olsun.
-   **Settings → Authorized domains:** `seymur048ibrahimov-wq.github.io` (və Firebase Hosting domenləriniz) siyahıda olsun.
-2. **Firestore qaydaları:** `firestore.taxi.rules` faylındakı funksiyaları və `match` bloklarını
-   Console → Firestore → Rules-dakı **mövcud** qaydaların `match /databases/{database}/documents { … }` daxilinə **əlavə edin**
-   (faylı olduğu kimi `firebase deploy` ETMƏYİN — bu, kuryer/müştəri qaydalarını silər). Sonra **Publish**.
-3. **Admin:** Firestore-da `admins` kolleksiyası → sənəd ID-si = sizin Firebase UID-niz (Authentication səhifəsində görünür), sahə: `role: "admin"`.
-4. **Sürücü təsdiqi:** yeni sürücü qeydiyyatdan keçəndə `taxiDriverProfiles/{uid}` yaranır (`approved: false`).
-   Sənədləri (vəsiqə, texpasport) yoxladıqdan sonra Console-da `approved` sahəsini **true** edin — sürücü tətbiqi avtomatik açılır.
-5. **Google Maps açarı** (müştəri tətbiqi): Google Cloud Console → Credentials → açarın *HTTP referrers* siyahısına
-   `https://seymur048ibrahimov-wq.github.io/*` əlavə olunub-olmadığını yoxlayın. API-lər: Maps JavaScript, Places (New), Directions/Routes, Geocoding.
-6. **Blaze planı** aktivdir — Firestore üçün əlavə addım lazım deyil. İstəsəniz *Budget alert* qurun.
+## 3. App Store (iOS)
+- PWABuilder → **iOS** paketi Xcode layihəsi verir. Onu yığmaq üçün **Mac lazımdır**. Mac yoxdursa, **Codemagic** bulud xidmətindən istifadə edin (pulsuz limit var, Apple developer hesabı ilə qoşulur).
+- Apple Developer hesabı GO ROUTE MMC adına açılır (D-U-N-S nömrəsi ilə). İllik haqqı 99 $-dır.
+- Apple-ın vacib tələbləri:
+  - **Google ilə giriş varsa, "Sign in with Apple" da olmalıdır** (qayda 4.8). "Apple ilə davam et" düyməsi hər iki tətbiqə əlavə olunub və iPhone, iPad və Mac-da görünür. Onu işə salmaq üçün Firebase Console → Authentication → Sign-in method → **Apple** provayderini aktiv edin. Bunun üçün Apple Developer-də Services ID və Key yaratmaq lazımdır; Firebase səhifəsi hər addımı göstərir.
+  - **Hesabın tətbiqin içində silinməsi** (qayda 5.1.1(v)) — hazırdır.
+  - Yer icazəsinin izahı: "Sifarişləri yaxınlıqdakı müştərilərə göstərmək və naviqasiya üçün".
+  - Sürücü tətbiqləri ümumi App Store-a, ya da **Unlisted distribution** ilə yerləşdirilə bilər. Unlisted variantı yalnız link ilə açılır və sürücü tətbiqləri üçün daha rahatdır.
 
-## Google Play-ə çıxarış (PWABuilder / TWA — digər tətbiqlərinizdəki kimi)
-
-1. Repo → **Settings → Pages → Deploy from branch → main / (root)**. Ünvan: `https://seymur048ibrahimov-wq.github.io/<repo>/`.
-2. https://www.pwabuilder.com → həmin ünvan → **Package for stores → Android**. Parametrlər:
-   - Package ID: aşağıdakı cədvələ görə; *Signing key*: **Create new** (açarı və parolu saxlayın!).
-   - **Location delegation: ON** (xəritə/GPS üçün vacibdir), *Notifications delegation* — istəyə bağlı.
-   - Display: standalone, Orientation: portrait.
-3. Play Console-da **Play App Signing** SHA-256 barmaq izini götürün (Setup → App signing) və kök repo
-   `seymur048ibrahimov-wq.github.io/.well-known/assetlinks.json` faylına bu tətbiqin blokunu əlavə edin
-   (mövcud tətbiqlərin bloklarını silməyin, massivə əlavə edin).
-4. Mağaza məlumatı: `store/` qovluğundakı ikon (512) və feature graphic (1024×500) + öz telefonunuzdan ən azı 2 skrinşot.
-   Mətnlər aşağıdadır. **Privacy policy URL:** `https://seymur048ibrahimov-wq.github.io/<repo>/privacy-policy.html`.
-   **Account deletion URL:** `…/delete-account.html` (tətbiqdə də var: Profil → Hesabı sil).
-5. Şəxsi hesab qaydası: istehsalatdan əvvəl **Closed testing — ən azı 12 test istifadəçisi, 14 gün fasiləsiz**.
-
-## Mağaza mətnləri (Azərbaycan dili)
-
-
-**Ad:** Go Route Sürücü
-**Qısa təsvir (80):** Go Route Taksi sürücüləri üçün: sifariş qəbul et, naviqasiya et, qazan.
-**Tam təsvir:**
-Go Route Sürücü — Go Route Taksi xidmətinin sürücü tətbiqidir. Xəttə çıxın, yaxınlığınızdakı sifarişləri görün, bir toxunuşla qəbul edin və Google Maps naviqasiyası ilə sərnişinə gedin.
-
-• Xəttə çıx / xəttdən çıx düyməsi
-• Yaxınlıqdakı sifarişlər: qiymət, məsafə, ünvanlar
-• Sərnişinə zəng/SMS, naviqasiya, gözləmə sayğacı
-• Gündəlik və həftəlik qazanc hesabatı
-Qeyd: qeydiyyatdan sonra hesabınız komanda tərəfindən yoxlanılır. Tətbiq yer icazəsi və internet tələb edir; "xəttdə" olduqda ekran açıq qalır.
-**Kateqoriya:** Maps & Navigation  **Əlaqə:** +994 70 248 48 52
-
-## Data safety (Play Console → App content) — doldurma cədvəli
-
-| Məlumat | Toplanır | Paylaşılır | Məqsəd | Qeyd |
-|---|---|---|---|---|
-| Dəqiq yer | Bəli | Bəli (sərnişin xəritəsi) | Tətbiq funksionallığı | Yalnız "xəttdə" və tətbiq açıq olanda |
-| Ad, e-poçt, telefon | Bəli | Bəli (sərnişinə ad+telefon) | Hesab, funksionallıq | |
-| Avtomobil və nömrə nişanı | Bəli | Bəli (sərnişinə) | Funksionallıq | "Digər" kateqoriyası |
-| Səfər tarixçəsi, qazanc | Bəli | Xeyr | Funksionallıq | |
-Şifrələmə: **Bəli (HTTPS)** · Silmə mexanizmi: **Bəli** · Üçüncü tərəf: Google (Firebase).
-**Location permission declaration:** yalnız ön planda (foreground) yer istifadə olunur — *background location* bəyan ETMƏYİN.
-
-Digər bəyannamələr: *Ads* → Xeyr · *Target audience* → 18+ · *News app* → Xeyr · *Government app* → Xeyr ·
-*Content rating* anketi → şiddət/cinsi məzmun yoxdur · *Financial features* → yoxdur (ödəniş tətbiqdə deyil, nağd).
-
-## Test siyahısı (yayımdan əvvəl telefonda keçin)
-
-- [ ] Qeydiyyat → profil formu → "yoxlanılır" ekranı → Console-da `approved: true` → tətbiq açılır
-- [ ] Xəttə çıx → yer icazəsi → `taxiDrivers/{uid}` sənədi yenilənir (lat/lng), müştəri xəritəsində maşın görünür
-- [ ] Müştəri tətbiqindən sifariş → səs + vibrasiya ilə kart görünür → Qəbul et
-- [ ] Çatdım → müştəridə "sürücü sizi gözləyir" → Başla → Bitir (məbləğ + gözləmə haqqı düzgün)
-- [ ] Qazanc səhifəsi, Ləğv etmə, iki sürücü eyni sifarişi qəbul etməyə çalışanda yalnız biri qəbul edir
-- [ ] Xəttdən çıx → maşın müştəri xəritəsindən yox olur · Hesabı sil işləyir
+## 4. Yeniləmələr
+Kod GitHub Pages-dən yükləndiyi üçün `index.html` faylını yeniləmək kifayətdir: tətbiq mağazaya yenidən yüklənmədən yenilənir. Hər dəfə `sw.js`-dəki `CACHE` versiyasını artırın.
